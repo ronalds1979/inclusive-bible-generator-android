@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'image_validation.dart';
 
 enum GeminiHandoffTask { devotionalCaption, customBackground }
 
@@ -105,6 +106,36 @@ class GeminiHandoffService {
     }
   }
 
+  static const int maxShareImageBytes = 20 * 1024 * 1024;
+
+  /// Validates that [imagePath] is a non-symlink regular raster image within [maxShareImageBytes].
+  @visibleForTesting
+  static Future<String?> resolveSafeShareImagePath(String? imagePath) async {
+    if (imagePath == null) return null;
+    final String trimmed = imagePath.trim();
+    if (trimmed.isEmpty) return null;
+    try {
+      // 🛡️ Sentinel: Reject symlinks, non-files, oversized files, and non-raster payloads before external share
+      final FileSystemEntityType entityType = await FileSystemEntity.type(
+        trimmed,
+        followLinks: false,
+      );
+      if (entityType != FileSystemEntityType.file) return null;
+      final File file = File(trimmed);
+      final int fileSize = await file.length();
+      if (fileSize <= 0 || fileSize > maxShareImageBytes) return null;
+      final List<int> headerBytes = await file
+          .openRead(0, 12)
+          .fold<List<int>>(<int>[], (acc, chunk) => acc..addAll(chunk));
+      if (!isValidRasterImageBytes(Uint8List.fromList(headerBytes))) {
+        return null;
+      }
+      return file.path;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Opens the native share sheet with the prompt (and optional background
   /// image) so the user can hand it directly to the Gemini Android app.
   Future<bool> shareToGemini({
@@ -117,11 +148,9 @@ class GeminiHandoffService {
         return true;
       }
       final List<XFile> files = [];
-      if (imagePath != null && imagePath.trim().isNotEmpty) {
-        final File file = File(imagePath);
-        if (await file.exists()) {
-          files.add(XFile(file.path));
-        }
+      final String? safePath = await resolveSafeShareImagePath(imagePath);
+      if (safePath != null) {
+        files.add(XFile(safePath));
       }
       await SharePlus.instance.share(
         ShareParams(

@@ -22,6 +22,7 @@ import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
 import java.io.File
+import java.nio.file.Files
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -33,6 +34,8 @@ import java.util.concurrent.Executors
 class GeminiNanoImageDescriber(private val appContext: Context) {
     companion object {
         private const val MAX_IMAGE_BYTES: Long = 20L * 1024L * 1024L
+        private const val MAX_IMAGE_DIMENSION: Int = 16384
+        private const val MAX_IMAGE_PIXELS: Long = 64_000_000L
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -356,7 +359,13 @@ class GeminiNanoImageDescriber(private val appContext: Context) {
             BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, boundsOptions)
         } else if (!imagePath.isNullOrBlank()) {
             val file = File(imagePath)
-            if (!file.exists() || !file.isFile) return null
+            // 🛡️ Sentinel: Reject symlinks before opening local image files for on-device inference
+            val isSymlink = try {
+                Files.isSymbolicLink(file.toPath())
+            } catch (_: Throwable) {
+                true
+            }
+            if (isSymlink || !file.exists() || !file.isFile) return null
             val fileSize = file.length()
             if (fileSize <= 0L || fileSize > MAX_IMAGE_BYTES) return null
             val header = ByteArray(12)
@@ -373,7 +382,13 @@ class GeminiNanoImageDescriber(private val appContext: Context) {
 
         val width = boundsOptions.outWidth
         val height = boundsOptions.outHeight
-        if (width <= 0 || height <= 0) return null
+        // 🛡️ Sentinel: Enforce pixel-bomb dimension and total pixel bounds before Bitmap decoding
+        if (width !in 1..MAX_IMAGE_DIMENSION ||
+            height !in 1..MAX_IMAGE_DIMENSION ||
+            width.toLong() * height.toLong() > MAX_IMAGE_PIXELS
+        ) {
+            return null
+        }
 
         var sampleSize = 1
         while (width / sampleSize > maxDimension || height / sampleSize > maxDimension) {

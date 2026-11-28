@@ -705,4 +705,39 @@ void main() {
       expect(parsed.isBold, isTrue);
     },
   );
+
+  test(
+    'GeminiHandoffService.resolveSafeShareImagePath rejects non-raster, empty, and missing files',
+    () async {
+      final Directory tempDir = await Directory.systemTemp.createTemp(
+        'ibg_handoff_share_',
+      );
+      try {
+        expect(
+          await GeminiHandoffService.resolveSafeShareImagePath(null),
+          isNull,
+        );
+        expect(
+          await GeminiHandoffService.resolveSafeShareImagePath(
+            '${tempDir.path}/missing.png',
+          ),
+          isNull,
+        );
+        final File textFile = File('${tempDir.path}/secret.json')
+          ..writeAsStringSync('{"secret":true}');
+        expect(
+          await GeminiHandoffService.resolveSafeShareImagePath(textFile.path),
+          isNull,
+        );
+        final File pngFile = File('${tempDir.path}/valid.png')
+          ..writeAsBytesSync([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+        expect(
+          await GeminiHandoffService.resolveSafeShareImagePath(pngFile.path),
+          equals(pngFile.path),
+        );
+      } finally {
+        await tempDir.delete(recursive: true);
+      }
+    },
+  );
 }

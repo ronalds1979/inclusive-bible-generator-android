@@ -69,3 +69,9 @@
 **Vulnerability:** `VerseVideoMuxer` (`VerseVideoMuxer.kt`) called `BitmapFactory.decodeFile` with `inPreferredConfig = ARGB_8888` and no `inSampleSize`, dimension/pixel caps, or file-size bounds on the input image and WAV audio files.
 **Learning:** Bounding image dimensions only at the Dart picker/preview layer leaves native Kotlin `MethodChannel` helpers exposed to pixel-bomb and oversized-media OOM crashes when invoked directly or with large exported buffers.
 **Prevention:** Enforce explicit `MAX_IMAGE_BYTES`, `MAX_AUDIO_BYTES`, `MAX_IMAGE_DIMENSION`, `MAX_IMAGE_PIXELS`, and `inSampleSize` downsampling in `VerseVideoMuxer` before allocating native `Bitmap` or AAC sample buffers.
+
+
+## 2026-11-29 - Unvalidated Share Attachment Paths & Java File.isFile Symlink Traversal
+**Vulnerability:** `GeminiHandoffService.shareToGemini` attached `XFile(imagePath)` after checking only `file.exists()`, and `GeminiNanoImageDescriber.kt` / `VerseVideoMuxer.kt` relied on `File.isFile` (which follows symlinks) without `Files.isSymbolicLink` or pixel-bomb bounds in `GeminiNanoImageDescriber`.
+**Learning:** Dart's `File.exists()` and Java's `File.isFile` both follow symbolic links, allowing symlinked app-private files to be attached to external OS share sheets or read by native channels if symlink and raster-header checks are omitted.
+**Prevention:** Verify `FileSystemEntity.type(path, followLinks: false) == FileSystemEntityType.file`, byte bounds, and raster magic headers before sharing files, and check `Files.isSymbolicLink(file.toPath())` plus `MAX_IMAGE_DIMENSION` / `MAX_IMAGE_PIXELS` in native Kotlin decoders.

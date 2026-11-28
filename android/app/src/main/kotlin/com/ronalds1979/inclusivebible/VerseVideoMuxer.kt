@@ -11,6 +11,7 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.file.Files
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -80,15 +81,17 @@ object VerseVideoMuxer {
     ): String {
         val imageFile = File(imagePath)
         val audioFile = File(audioPath)
-        // 🛡️ Sentinel: Enforce regular-file and byte-size bounds before opening/decoding native media inputs
-        require(imageFile.exists() && imageFile.isFile && imageFile.length() in 1L..MAX_IMAGE_BYTES) {
+        val outFile = File(outputPath)
+        // 🛡️ Sentinel: Reject symbolic links and enforce regular-file and byte-size bounds on native muxer paths
+        require(!Files.isSymbolicLink(imageFile.toPath()) && imageFile.exists() && imageFile.isFile && imageFile.length() in 1L..MAX_IMAGE_BYTES) {
             "Image file does not exist or exceeds maximum allowed size."
         }
-        require(audioFile.exists() && audioFile.isFile && audioFile.length() in 45L..MAX_AUDIO_BYTES) {
+        require(!Files.isSymbolicLink(audioFile.toPath()) && audioFile.exists() && audioFile.isFile && audioFile.length() in 45L..MAX_AUDIO_BYTES) {
             "Audio file does not exist or exceeds maximum allowed size."
         }
-
-        val outFile = File(outputPath)
+        require(!Files.isSymbolicLink(outFile.toPath())) {
+            "Refusing to write muxed MP4 through symbolic link."
+        }
         if (outFile.exists()) {
             outFile.delete()
         }
