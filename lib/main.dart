@@ -3471,6 +3471,18 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
+  Object? _cachedContrastKey;
+  ({
+    double fgLuminance,
+    double contrastRatio,
+    bool lowContrast,
+    bool cvdLowContrast,
+    bool isAaa,
+    double cvdMinRatio,
+    VisionSimulationMode worstCvdMode,
+    ({double yOffset, double ratio})? bestPlacement,
+  })? _cachedContrastResult;
+
   Widget _buildContrastWarningCard(String lang, {required int tabIndex}) {
     return AnimatedBuilder(
       animation: _contrastListenable,
@@ -3481,46 +3493,96 @@ class _MyHomePageState extends State<MyHomePage> {
         }
         final double dimValue = _backgroundDimNotifier.value;
         final Color currentFontColor = _fontColorNotifier.value;
-        final double fgLuminance = currentFontColor.computeLuminance();
         final VerseTextStyleOptions style = _textStyleNotifier.value;
+        final double currentYOffset = _yOffsetNotifier.value;
+        // ⚡ Bolt: Contrast and CVD math only vary across the 3 vertical image bands
+        // (< -55, -55..55, > 55) when a sampled background profile is loaded, so
+        // 60Hz yOffset drags within the same band reuse the cached analysis in O(1).
+        final int yBand = _sampledBgProfile == null
+            ? 0
+            : (currentYOffset < -55.0 ? -1 : (currentYOffset > 55.0 ? 1 : 0));
+        final Object contrastKey = (
+          dimValue,
+          currentFontColor.toARGB32(),
+          style.backdrop,
+          yBand,
+          _sampledBgProfile,
+          customImagePath,
+          selectedBackground,
+        );
 
-        final double effectiveBgLum = _effectiveBackgroundLuminance();
-        final double contrastRatio = VersePreviewCard.computeWcagContrastRatio(
-          fgLuminance,
-          effectiveBgLum,
-        );
-        final Color approxBgColor = _effectiveBackgroundColor(effectiveBgLum);
-        final cvdCheck = ColorAccessibility.worstCaseCvdContrast(
-          textColor: currentFontColor,
-          backgroundColor: approxBgColor,
-        );
+        var cached = _cachedContrastResult;
+        if (cached == null || _cachedContrastKey != contrastKey) {
+          final double fgLuminance = currentFontColor.computeLuminance();
+          final double effectiveBgLum = _effectiveBackgroundLuminance();
+          final double contrastRatio = VersePreviewCard.computeWcagContrastRatio(
+            fgLuminance,
+            effectiveBgLum,
+          );
+          final bool lowContrast = contrastRatio < 4.5;
+          // ⚡ Bolt: Skip 18 math.pow() CVD contrast checks when normal contrast is already < 4.5
+          double cvdMinRatio = contrastRatio;
+          VisionSimulationMode worstCvdMode = VisionSimulationMode.protanopia;
+          if (!lowContrast) {
+            final Color approxBgColor = _effectiveBackgroundColor(
+              effectiveBgLum,
+            );
+            final cvdCheck = ColorAccessibility.worstCaseCvdContrast(
+              textColor: currentFontColor,
+              backgroundColor: approxBgColor,
+            );
+            cvdMinRatio = cvdCheck.minRatio;
+            worstCvdMode = cvdCheck.worstMode;
+          }
+          final bool cvdLowContrast = !lowContrast && cvdMinRatio < 4.5;
+          final bool isAaa = contrastRatio >= 7.0 && cvdMinRatio >= 7.0;
+          final ({double yOffset, double ratio})? bestPlacement =
+              (_sampledBgProfile != null &&
+                  style.backdrop == VerseTextBackdrop.none)
+              ? _sampledBgProfile!.bestPlacementFor(
+                  fontColor: currentFontColor,
+                  dim: dimValue,
+                )
+              : null;
+
+          cached = (
+            fgLuminance: fgLuminance,
+            contrastRatio: contrastRatio,
+            lowContrast: lowContrast,
+            cvdLowContrast: cvdLowContrast,
+            isAaa: isAaa,
+            cvdMinRatio: cvdMinRatio,
+            worstCvdMode: worstCvdMode,
+            bestPlacement: bestPlacement,
+          );
+          _cachedContrastKey = contrastKey;
+          _cachedContrastResult = cached;
+        }
+
+        final double fgLuminance = cached.fgLuminance;
+        final double contrastRatio = cached.contrastRatio;
         final String ratioStr = contrastRatio.toStringAsFixed(1);
-        final bool lowContrast = contrastRatio < 4.5;
-        final bool cvdLowContrast = !lowContrast && cvdCheck.minRatio < 4.5;
-        final bool isAaa = contrastRatio >= 7.0 && cvdCheck.minRatio >= 7.0;
+        final bool lowContrast = cached.lowContrast;
+        final bool cvdLowContrast = cached.cvdLowContrast;
+        final bool isAaa = cached.isAaa;
 
         ({double yOffset, double ratio})? smartPlacement;
-        if (_sampledBgProfile != null &&
-            style.backdrop == VerseTextBackdrop.none) {
-          final candidate = _sampledBgProfile!.bestPlacementFor(
-            fontColor: currentFontColor,
-            dim: dimValue,
-          );
-          if (candidate.ratio >= contrastRatio + 0.8 &&
-              (candidate.yOffset - _yOffsetNotifier.value).abs() > 25.0) {
-            smartPlacement = candidate;
-          }
+        final bestCandidate = cached.bestPlacement;
+        if (bestCandidate != null &&
+            bestCandidate.ratio >= contrastRatio + 0.8 &&
+            (bestCandidate.yOffset - currentYOffset).abs() > 25.0) {
+          smartPlacement = bestCandidate;
         }
 
         if (cvdLowContrast) {
           final String modeName = generator.getLocaleString(
             lang,
-            cvdCheck.worstMode.localeKey,
+            cached.worstCvdMode.localeKey,
           );
           final String cvdMsg = generator
               .getLocaleString(lang, "cvd_contrast_warning")
               .replaceAll("{mode}", modeName)
-              .replaceAll("{ratio}", cvdCheck.minRatio.toStringAsFixed(1));
+              .replaceAll("{ratio}", cached.cvdMinRatio.toStringAsFixed(1));
           return Semantics(
             liveRegion: true,
             child: Padding(
