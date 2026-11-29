@@ -75,3 +75,9 @@
 **Vulnerability:** `GeminiHandoffService.shareToGemini` attached `XFile(imagePath)` after checking only `file.exists()`, and `GeminiNanoImageDescriber.kt` / `VerseVideoMuxer.kt` relied on `File.isFile` (which follows symlinks) without `Files.isSymbolicLink` or pixel-bomb bounds in `GeminiNanoImageDescriber`.
 **Learning:** Dart's `File.exists()` and Java's `File.isFile` both follow symbolic links, allowing symlinked app-private files to be attached to external OS share sheets or read by native channels if symlink and raster-header checks are omitted.
 **Prevention:** Verify `FileSystemEntity.type(path, followLinks: false) == FileSystemEntityType.file`, byte bounds, and raster magic headers before sharing files, and check `Files.isSymbolicLink(file.toPath())` plus `MAX_IMAGE_DIMENSION` / `MAX_IMAGE_PIXELS` in native Kotlin decoders.
+
+
+## 2026-11-29 - Missing Control & Bidi Character Sanitization in Generator.generateTexts
+**Vulnerability:** `Generator.generateTexts()` (`lib/generator.dart`) interpolated raw `verse`, `reference`, and `customDescription` directly into `altText` and `caption` without stripping C0/C1 control characters or Unicode Bidi overrides/isolates.
+**Learning:** Sanitizing only remote API responses (`GetBibleAPI`) and Gemini handoff prompts (`GeminiHandoffService`) leaves manually typed/pasted verse inputs and image descriptions unsanitized when copied to clipboard or shared via `MediaExportService`.
+**Prevention:** Apply `Generator.sanitizeText()` with explicit character limits (`maxVerseChars`, `maxReferenceChars`, `maxCustomDescriptionChars`) at the `Generator.generateTexts()` entrypoint.
