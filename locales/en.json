@@ -288,5 +288,6 @@
   "wcag_normal_text_tag": "Normal text (4.5:1 min)",
   "reset_bg_dim_btn": "Reset (15%)",
   "copied_btn": "Copied!",
-  "verse_search_results_count": "{count} verses found"
+  "verse_search_results_count": "{count} verses found",
+  "book_search_results_count": "{count} books found"
 }
