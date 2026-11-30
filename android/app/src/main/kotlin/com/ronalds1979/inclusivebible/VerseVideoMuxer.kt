@@ -74,6 +74,26 @@ object VerseVideoMuxer {
         val v: ByteArray,
     )
 
+    private fun hasSymbolicLinkInLineage(file: File): Boolean {
+        var current: File? = file.absoluteFile
+        while (current != null) {
+            if (try { Files.isSymbolicLink(current.toPath()) } catch (_: Throwable) { true }) {
+                return true
+            }
+            current = current.parentFile
+        }
+        return false
+    }
+
+    private fun hasValidRasterHeader(file: File): Boolean {
+        val header = ByteArray(12)
+        val n = try { file.inputStream().use { it.read(header) } } catch (_: Throwable) { return false }
+        if (n >= 4 && header[0] == 0x89.toByte() && header[1] == 0x50.toByte() && header[2] == 0x4E.toByte() && header[3] == 0x47.toByte()) return true
+        if (n >= 3 && header[0] == 0xFF.toByte() && header[1] == 0xD8.toByte() && header[2] == 0xFF.toByte()) return true
+        return n >= 12 && header[0] == 0x52.toByte() && header[1] == 0x49.toByte() && header[2] == 0x46.toByte() && header[3] == 0x46.toByte() &&
+            header[8] == 0x57.toByte() && header[9] == 0x45.toByte() && header[10] == 0x42.toByte() && header[11] == 0x50.toByte()
+    }
+
     fun muxImageAndAudio(
         imagePath: String,
         audioPath: String,
@@ -82,14 +102,14 @@ object VerseVideoMuxer {
         val imageFile = File(imagePath)
         val audioFile = File(audioPath)
         val outFile = File(outputPath)
-        // 🛡️ Sentinel: Reject symbolic links and enforce regular-file and byte-size bounds on native muxer paths
-        require(!Files.isSymbolicLink(imageFile.toPath()) && imageFile.exists() && imageFile.isFile && imageFile.length() in 1L..MAX_IMAGE_BYTES) {
-            "Image file does not exist or exceeds maximum allowed size."
+        // 🛡️ Sentinel: Reject symbolic links across full ancestor lineages, verify raster image magic bytes, and enforce byte-size bounds
+        require(!hasSymbolicLinkInLineage(imageFile) && imageFile.exists() && imageFile.isFile && imageFile.length() in 1L..MAX_IMAGE_BYTES && hasValidRasterHeader(imageFile)) {
+            "Image file is unsafe, missing, non-raster, or exceeds maximum allowed size."
         }
-        require(!Files.isSymbolicLink(audioFile.toPath()) && audioFile.exists() && audioFile.isFile && audioFile.length() in 45L..MAX_AUDIO_BYTES) {
+        require(!hasSymbolicLinkInLineage(audioFile) && audioFile.exists() && audioFile.isFile && audioFile.length() in 45L..MAX_AUDIO_BYTES) {
             "Audio file does not exist or exceeds maximum allowed size."
         }
-        require(!Files.isSymbolicLink(outFile.toPath())) {
+        require(!hasSymbolicLinkInLineage(outFile)) {
             "Refusing to write muxed MP4 through symbolic link."
         }
         if (outFile.exists()) {

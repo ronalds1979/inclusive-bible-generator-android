@@ -152,5 +152,35 @@ void main() {
       expect(files.first.path, equals(fakePng.path));
       expect(files.first.mimeType, equals('image/png'));
     });
+
+    test('skips muxing when audioPath is a directory instead of a regular file', () async {
+      bool muxCalled = false;
+      final Directory audioDir = Directory('${tempDir.path}/fake_dir.wav')
+        ..createSync();
+
+      final MediaExportService service = MediaExportService(
+        muxVideoOverride: ({
+          required String imagePath,
+          required String audioPath,
+          required String outputPath,
+        }) async {
+          muxCalled = true;
+          return outputPath;
+        },
+        saveVideoOverride: (_) async {},
+        isAndroidOverride: true,
+      );
+
+      final List<XFile> files = await service.buildShareFiles(
+        imagePath: fakePng.path,
+        tempDir: tempDir,
+        audioPath: audioDir.path,
+        timestamp: 401,
+      );
+
+      expect(muxCalled, isFalse);
+      expect(files, hasLength(1));
+      expect(files.first.path, equals(fakePng.path));
+    });
   });
 }

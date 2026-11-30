@@ -29,9 +29,30 @@ class MediaExportService {
 
   /// Minimum valid WAV file length (44-byte RIFF/WAVE header + audio data).
   static const int _minValidWavBytes = 44;
+  static const int maxValidWavBytes = 50 * 1024 * 1024;
 
   /// Minimum valid MP4 file length to confirm muxing produced media data.
   static const int _minValidMp4Bytes = 1024;
+  static const int maxValidMp4Bytes = 100 * 1024 * 1024;
+
+  static Future<bool> _isRegularFileWithinBounds(
+    String path, {
+    required int minBytesExclusive,
+    required int maxBytesInclusive,
+  }) async {
+    try {
+      // 🛡️ Sentinel: Reject symlinks and non-files via followLinks: false and enforce upper byte caps
+      final FileSystemEntityType type = await FileSystemEntity.type(
+        path,
+        followLinks: false,
+      );
+      if (type != FileSystemEntityType.file) return false;
+      final int len = await File(path).length();
+      return len > minBytesExclusive && len <= maxBytesInclusive;
+    } catch (_) {
+      return false;
+    }
+  }
 
   final VideoMuxCallback? _muxVideoOverride;
   final ShareFilesCallback? _shareFilesOverride;
@@ -105,9 +126,11 @@ class MediaExportService {
     int? timestamp,
   }) async {
     if (audioPath != null) {
-      final File audioFile = File(audioPath);
-      if (await audioFile.exists() &&
-          await audioFile.length() > _minValidWavBytes) {
+      if (await _isRegularFileWithinBounds(
+        audioPath,
+        minBytesExclusive: _minValidWavBytes,
+        maxBytesInclusive: maxValidWavBytes,
+      )) {
         final int ts = timestamp ?? DateTime.now().millisecondsSinceEpoch;
         final String videoPath = '${tempDir.path}/verse_video_$ts.mp4';
         final String? muxedPath = await _muxImageAndAudio(
@@ -115,23 +138,24 @@ class MediaExportService {
           audioPath: audioPath,
           outputPath: videoPath,
         );
-        if (muxedPath != null) {
-          final File videoFile = File(muxedPath);
-          if (await videoFile.exists() &&
-              await videoFile.length() > _minValidMp4Bytes) {
-            try {
-              if (_saveVideoOverride != null) {
-                await _saveVideoOverride(muxedPath);
-              } else {
-                await Gal.putVideo(muxedPath, album: 'Inclusive Bible');
-              }
-            } catch (e) {
-              if (kDebugMode) {
-                debugPrint("Error saving video to gallery: $e");
-              }
+        if (muxedPath != null &&
+            await _isRegularFileWithinBounds(
+              muxedPath,
+              minBytesExclusive: _minValidMp4Bytes,
+              maxBytesInclusive: maxValidMp4Bytes,
+            )) {
+          try {
+            if (_saveVideoOverride != null) {
+              await _saveVideoOverride(muxedPath);
+            } else {
+              await Gal.putVideo(muxedPath, album: 'Inclusive Bible');
             }
-            return [XFile(muxedPath, mimeType: 'video/mp4')];
+          } catch (e) {
+            if (kDebugMode) {
+              debugPrint("Error saving video to gallery: $e");
+            }
           }
+          return [XFile(muxedPath, mimeType: 'video/mp4')];
         }
       }
     }

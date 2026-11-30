@@ -81,3 +81,9 @@
 **Vulnerability:** `Generator.generateTexts()` (`lib/generator.dart`) interpolated raw `verse`, `reference`, and `customDescription` directly into `altText` and `caption` without stripping C0/C1 control characters or Unicode Bidi overrides/isolates.
 **Learning:** Sanitizing only remote API responses (`GetBibleAPI`) and Gemini handoff prompts (`GeminiHandoffService`) leaves manually typed/pasted verse inputs and image descriptions unsanitized when copied to clipboard or shared via `MediaExportService`.
 **Prevention:** Apply `Generator.sanitizeText()` with explicit character limits (`maxVerseChars`, `maxReferenceChars`, `maxCustomDescriptionChars`) at the `Generator.generateTexts()` entrypoint.
+
+
+## 2026-11-29 - Ancestor Symlink & Raster-Header Gap in VerseVideoMuxer and MediaExportService
+**Vulnerability:** `MediaExportService.buildShareFiles()` (`media_export_service.dart`) used `File.exists()` without `followLinks: false` or upper byte bounds, and `VerseVideoMuxer.kt` checked leaf `Files.isSymbolicLink()` without walking ancestor directories or verifying raster magic headers before `BitmapFactory.decodeFile()`.
+**Learning:** Leaf-only `Files.isSymbolicLink()` misses symlinked parent directories, and `File.exists()` follows symlinks when validating transient WAV/MP4 share files.
+**Prevention:** Enforce `followLinks: false` and explicit max-byte bounds in `MediaExportService.buildShareFiles()`, and verify ancestor symlink lineage plus PNG/JPEG/WebP magic bytes in `VerseVideoMuxer.kt`.
