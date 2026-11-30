@@ -4799,20 +4799,22 @@ class _MyHomePageState extends State<MyHomePage> {
                                 ),
                               ),
                               content: SingleChildScrollView(
-                                child: ValueListenableBuilder<Color>(
-                                  valueListenable: _fontColorNotifier,
-                                  builder: (context, pickedColor, _) {
-                                    final String liveName =
-                                        ColorAccessibility.describeColorName(
-                                          pickedColor,
-                                          lang,
-                                        );
-                                    return Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Semantics(
+                                // ⚡ Bolt: Scope ValueListenableBuilder solely to the live color-name label so 60Hz
+                                // pointer drags do not rebuild ColorPicker or trigger didUpdateWidget HSV conversions.
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    ValueListenableBuilder<Color>(
+                                      valueListenable: _fontColorNotifier,
+                                      builder: (context, pickedColor, _) {
+                                        final String liveName =
+                                            ColorAccessibility.describeColorName(
+                                              pickedColor,
+                                              lang,
+                                            );
+                                        return Semantics(
                                           liveRegion: true,
                                           child: Text(
                                             generator
@@ -4828,22 +4830,22 @@ class _MyHomePageState extends State<MyHomePage> {
                                               fontWeight: FontWeight.w600,
                                             ),
                                           ),
-                                        ),
-                                        const SizedBox(height: 10),
-                                        ColorPicker(
-                                          pickerColor: pickedColor,
-                                          enableAlpha: false,
-                                          hexInputBar: true,
-                                          labelTypes: const [
-                                            ColorLabelType.rgb,
-                                            ColorLabelType.hex,
-                                          ],
-                                          onColorChanged: (c) =>
-                                              _fontColorNotifier.value = c,
-                                        ),
+                                        );
+                                      },
+                                    ),
+                                    const SizedBox(height: 10),
+                                    ColorPicker(
+                                      pickerColor: previousColor,
+                                      enableAlpha: false,
+                                      hexInputBar: true,
+                                      labelTypes: const [
+                                        ColorLabelType.rgb,
+                                        ColorLabelType.hex,
                                       ],
-                                    );
-                                  },
+                                      onColorChanged: (c) =>
+                                          _fontColorNotifier.value = c,
+                                    ),
+                                  ],
                                 ),
                               ),
                               actions: <Widget>[
