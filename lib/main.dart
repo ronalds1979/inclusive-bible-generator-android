@@ -3207,6 +3207,34 @@ class _MyHomePageState extends State<MyHomePage> {
                     ),
                     onPressed: () => Navigator.of(dialogContext).pop(),
                   ),
+                  actions: [
+                    ValueListenableBuilder<double>(
+                      valueListenable: _yOffsetNotifier,
+                      builder: (context, offsetValue, _) {
+                        if (offsetValue.round() == 0) {
+                          return const SizedBox.shrink();
+                        }
+                        return TextButton.icon(
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                          ),
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            _yOffsetNotifier.value = 0.0;
+                          },
+                          icon: const ExcludeSemantics(
+                            child: Icon(Icons.vertical_align_center, size: 18),
+                          ),
+                          label: Text(
+                            generator.getLocaleString(
+                              lang,
+                              "reset_position_btn",
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
                 body: SafeArea(
                   child: Column(
