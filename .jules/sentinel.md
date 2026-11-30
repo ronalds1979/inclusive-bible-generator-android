@@ -87,3 +87,9 @@
 **Vulnerability:** `MediaExportService.buildShareFiles()` (`media_export_service.dart`) used `File.exists()` without `followLinks: false` or upper byte bounds, and `VerseVideoMuxer.kt` checked leaf `Files.isSymbolicLink()` without walking ancestor directories or verifying raster magic headers before `BitmapFactory.decodeFile()`.
 **Learning:** Leaf-only `Files.isSymbolicLink()` misses symlinked parent directories, and `File.exists()` follows symlinks when validating transient WAV/MP4 share files.
 **Prevention:** Enforce `followLinks: false` and explicit max-byte bounds in `MediaExportService.buildShareFiles()`, and verify ancestor symlink lineage plus PNG/JPEG/WebP magic bytes in `VerseVideoMuxer.kt`.
+
+
+## 2026-11-30 - Unvalidated imagePath Fallback & Symlink-Following Directory Listing in Export Cleanup
+**Vulnerability:** `MediaExportService.buildShareFiles()` validated `audioPath` and `muxedPath` with `_isRegularFileWithinBounds()` (`followLinks: false`) but returned `XFile(imagePath)` unvalidated, and `pruneTransientFiles()` (`temp_file_cleanup.dart`) called `dir.list()` with default `followLinks: true`.
+**Learning:** Securing secondary/muxed paths without guarding the primary `imagePath` fallback leaves `buildShareFiles()` open to sharing symlinks/directories, and `Directory.list()` follows symlinks unless `followLinks: false` is passed explicitly.
+**Prevention:** Validate `imagePath` with `_isRegularFileWithinBounds()` at the start of `buildShareFiles()`, abort `captureSaveAndShareImage()` if no valid files are returned, and always pass `followLinks: false` to `Directory.list()` during transient cleanup.

@@ -27,6 +27,8 @@ class MediaExportService {
     'com.ronalds1979.inclusivebible/media_muxer',
   );
 
+  static const int maxValidImageBytes = 20 * 1024 * 1024;
+
   /// Minimum valid WAV file length (44-byte RIFF/WAVE header + audio data).
   static const int _minValidWavBytes = 44;
   static const int maxValidWavBytes = 50 * 1024 * 1024;
@@ -125,6 +127,15 @@ class MediaExportService {
     String? audioPath,
     int? timestamp,
   }) async {
+    // 🛡️ Sentinel: Validate imagePath as a non-symlink regular file within bounds before muxing or sharing
+    if (!await _isRegularFileWithinBounds(
+      imagePath,
+      minBytesExclusive: 0,
+      maxBytesInclusive: maxValidImageBytes,
+    )) {
+      return const [];
+    }
+
     if (audioPath != null) {
       if (await _isRegularFileWithinBounds(
         audioPath,
@@ -211,6 +222,7 @@ class MediaExportService {
         audioPath: audioPath,
         timestamp: timestamp,
       );
+      if (filesToShare.isEmpty) return false;
 
       final String shareText = "$altText\n\n$caption";
       if (_shareFilesOverride != null) {

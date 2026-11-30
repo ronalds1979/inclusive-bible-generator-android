@@ -182,5 +182,40 @@ void main() {
       expect(files, hasLength(1));
       expect(files.first.path, equals(fakePng.path));
     });
+
+    test('returns empty list when imagePath is missing or a directory', () async {
+      bool muxCalled = false;
+      final Directory imageDir = Directory('${tempDir.path}/fake_img_dir.png')
+        ..createSync();
+      final MediaExportService service = MediaExportService(
+        muxVideoOverride: ({
+          required String imagePath,
+          required String audioPath,
+          required String outputPath,
+        }) async {
+          muxCalled = true;
+          return outputPath;
+        },
+        saveVideoOverride: (_) async {},
+        isAndroidOverride: true,
+      );
+
+      expect(
+        await service.buildShareFiles(
+          imagePath: '${tempDir.path}/nonexistent.png',
+          tempDir: tempDir,
+          audioPath: fakeWav.path,
+        ),
+        isEmpty,
+      );
+      expect(
+        await service.buildShareFiles(
+          imagePath: imageDir.path,
+          tempDir: tempDir,
+        ),
+        isEmpty,
+      );
+      expect(muxCalled, isFalse);
+    });
   });
 }
