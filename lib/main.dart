@@ -203,6 +203,17 @@ class MyHomePage extends StatefulWidget {
   State<MyHomePage> createState() => _MyHomePageState();
 }
 
+typedef _ContrastAnalysis = ({
+  double fgLuminance,
+  double contrastRatio,
+  bool lowContrast,
+  bool cvdLowContrast,
+  bool isAaa,
+  double cvdMinRatio,
+  VisionSimulationMode worstCvdMode,
+  ({double yOffset, double ratio})? bestPlacement,
+});
+
 class _MyHomePageState extends State<MyHomePage> {
   static const List<MapEntry<Color, String>> _presetColors = [
     MapEntry(Colors.white, "color_white"),
@@ -3506,16 +3517,82 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   Object? _cachedContrastKey;
-  ({
-    double fgLuminance,
-    double contrastRatio,
-    bool lowContrast,
-    bool cvdLowContrast,
-    bool isAaa,
-    double cvdMinRatio,
-    VisionSimulationMode worstCvdMode,
-    ({double yOffset, double ratio})? bestPlacement,
-  })? _cachedContrastResult;
+  _ContrastAnalysis? _cachedContrastResult;
+
+  // ⚡ Bolt: Share band-cached WCAG & CVD contrast analysis between _buildContrastWarningCard
+  // and _buildInclusivityScorecard so Tab 3 keystrokes and yOffset/fontSize drags skip 18 math.pow() calls.
+  _ContrastAnalysis _resolveContrastAnalysis() {
+    final double dimValue = _backgroundDimNotifier.value;
+    final Color currentFontColor = _fontColorNotifier.value;
+    final VerseTextStyleOptions style = _textStyleNotifier.value;
+    final double currentYOffset = _yOffsetNotifier.value;
+    // ⚡ Bolt: Contrast and CVD math only vary across the 3 vertical image bands
+    // (< -55, -55..55, > 55) when a sampled background profile is loaded, so
+    // 60Hz yOffset drags within the same band reuse the cached analysis in O(1).
+    final int yBand = _sampledBgProfile == null
+        ? 0
+        : (currentYOffset < -55.0 ? -1 : (currentYOffset > 55.0 ? 1 : 0));
+    final Object contrastKey = (
+      dimValue,
+      currentFontColor.toARGB32(),
+      style.backdrop,
+      yBand,
+      _sampledBgProfile,
+      customImagePath,
+      selectedBackground,
+    );
+
+    final _ContrastAnalysis? cached = _cachedContrastResult;
+    if (cached != null && _cachedContrastKey == contrastKey) {
+      return cached;
+    }
+
+    final double fgLuminance = currentFontColor.computeLuminance();
+    final double effectiveBgLum = _effectiveBackgroundLuminance();
+    final double contrastRatio = VersePreviewCard.computeWcagContrastRatio(
+      fgLuminance,
+      effectiveBgLum,
+    );
+    final bool lowContrast = contrastRatio < 4.5;
+    // ⚡ Bolt: Skip 18 math.pow() CVD contrast checks when normal contrast is already < 4.5
+    double cvdMinRatio = contrastRatio;
+    VisionSimulationMode worstCvdMode = VisionSimulationMode.protanopia;
+    if (!lowContrast) {
+      final Color approxBgColor = _effectiveBackgroundColor(
+        effectiveBgLum,
+      );
+      final cvdCheck = ColorAccessibility.worstCaseCvdContrast(
+        textColor: currentFontColor,
+        backgroundColor: approxBgColor,
+      );
+      cvdMinRatio = cvdCheck.minRatio;
+      worstCvdMode = cvdCheck.worstMode;
+    }
+    final bool cvdLowContrast = !lowContrast && cvdMinRatio < 4.5;
+    final bool isAaa = contrastRatio >= 7.0 && cvdMinRatio >= 7.0;
+    final ({double yOffset, double ratio})? bestPlacement =
+        (_sampledBgProfile != null &&
+            style.backdrop == VerseTextBackdrop.none)
+        ? _sampledBgProfile!.bestPlacementFor(
+            fontColor: currentFontColor,
+            dim: dimValue,
+          )
+        : null;
+
+    final _ContrastAnalysis result = (
+      fgLuminance: fgLuminance,
+      contrastRatio: contrastRatio,
+      lowContrast: lowContrast,
+      cvdLowContrast: cvdLowContrast,
+      isAaa: isAaa,
+      cvdMinRatio: cvdMinRatio,
+      worstCvdMode: worstCvdMode,
+      bestPlacement: bestPlacement,
+    );
+    _cachedContrastKey = contrastKey;
+    _cachedContrastResult = result;
+    return result;
+  }
 
   Widget _buildContrastWarningCard(String lang, {required int tabIndex}) {
     return AnimatedBuilder(
@@ -3526,72 +3603,9 @@ class _MyHomePageState extends State<MyHomePage> {
           return const SizedBox.shrink();
         }
         final double dimValue = _backgroundDimNotifier.value;
-        final Color currentFontColor = _fontColorNotifier.value;
         final VerseTextStyleOptions style = _textStyleNotifier.value;
         final double currentYOffset = _yOffsetNotifier.value;
-        // ⚡ Bolt: Contrast and CVD math only vary across the 3 vertical image bands
-        // (< -55, -55..55, > 55) when a sampled background profile is loaded, so
-        // 60Hz yOffset drags within the same band reuse the cached analysis in O(1).
-        final int yBand = _sampledBgProfile == null
-            ? 0
-            : (currentYOffset < -55.0 ? -1 : (currentYOffset > 55.0 ? 1 : 0));
-        final Object contrastKey = (
-          dimValue,
-          currentFontColor.toARGB32(),
-          style.backdrop,
-          yBand,
-          _sampledBgProfile,
-          customImagePath,
-          selectedBackground,
-        );
-
-        var cached = _cachedContrastResult;
-        if (cached == null || _cachedContrastKey != contrastKey) {
-          final double fgLuminance = currentFontColor.computeLuminance();
-          final double effectiveBgLum = _effectiveBackgroundLuminance();
-          final double contrastRatio = VersePreviewCard.computeWcagContrastRatio(
-            fgLuminance,
-            effectiveBgLum,
-          );
-          final bool lowContrast = contrastRatio < 4.5;
-          // ⚡ Bolt: Skip 18 math.pow() CVD contrast checks when normal contrast is already < 4.5
-          double cvdMinRatio = contrastRatio;
-          VisionSimulationMode worstCvdMode = VisionSimulationMode.protanopia;
-          if (!lowContrast) {
-            final Color approxBgColor = _effectiveBackgroundColor(
-              effectiveBgLum,
-            );
-            final cvdCheck = ColorAccessibility.worstCaseCvdContrast(
-              textColor: currentFontColor,
-              backgroundColor: approxBgColor,
-            );
-            cvdMinRatio = cvdCheck.minRatio;
-            worstCvdMode = cvdCheck.worstMode;
-          }
-          final bool cvdLowContrast = !lowContrast && cvdMinRatio < 4.5;
-          final bool isAaa = contrastRatio >= 7.0 && cvdMinRatio >= 7.0;
-          final ({double yOffset, double ratio})? bestPlacement =
-              (_sampledBgProfile != null &&
-                  style.backdrop == VerseTextBackdrop.none)
-              ? _sampledBgProfile!.bestPlacementFor(
-                  fontColor: currentFontColor,
-                  dim: dimValue,
-                )
-              : null;
-
-          cached = (
-            fgLuminance: fgLuminance,
-            contrastRatio: contrastRatio,
-            lowContrast: lowContrast,
-            cvdLowContrast: cvdLowContrast,
-            isAaa: isAaa,
-            cvdMinRatio: cvdMinRatio,
-            worstCvdMode: worstCvdMode,
-            bestPlacement: bestPlacement,
-          );
-          _cachedContrastKey = contrastKey;
-          _cachedContrastResult = cached;
-        }
+        final _ContrastAnalysis cached = _resolveContrastAnalysis();
 
         final double fgLuminance = cached.fgLuminance;
         final double contrastRatio = cached.contrastRatio;
@@ -5649,20 +5663,11 @@ class _MyHomePageState extends State<MyHomePage> {
         final String verseText = verseController.text.trim();
         final String refText = referenceController.text.trim();
         final bool hasVerse = verseText.isNotEmpty && refText.isNotEmpty;
-        // ⚡ Bolt: Reuse effectiveBgLum for normalRatio and short-circuit CVD check when normalRatio < 4.5
-        final Color currentFontColor = _fontColorNotifier.value;
-        final double effectiveBgLum = _effectiveBackgroundLuminance();
-        final double normalRatio = VersePreviewCard.computeWcagContrastRatio(
-          currentFontColor.computeLuminance(),
-          effectiveBgLum,
-        );
+        // ⚡ Bolt: Reuse band-cached WCAG & CVD contrast analysis instead of recomputing
+        // luminance and 18 math.pow() CVD matrix checks on every keystroke or drag tick.
+        final _ContrastAnalysis contrastAnalysis = _resolveContrastAnalysis();
         final bool contrastOk =
-            normalRatio >= 4.5 &&
-            ColorAccessibility.worstCaseCvdContrast(
-                  textColor: currentFontColor,
-                  backgroundColor: _effectiveBackgroundColor(effectiveBgLum),
-                ).minRatio >=
-                4.5;
+            !contrastAnalysis.lowContrast && !contrastAnalysis.cvdLowContrast;
         final bool altTextOk =
             hasVerse &&
             (customImagePath == null || _activeImageDescription != null);
