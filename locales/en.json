@@ -289,5 +289,6 @@
   "reset_bg_dim_btn": "Reset (15%)",
   "copied_btn": "Copied!",
   "verse_search_results_count": "{count} verses found",
-  "book_search_results_count": "{count} books found"
+  "book_search_results_count": "{count} books found",
+  "clear_custom_image_tooltip": "Revert to built-in background"
 }
