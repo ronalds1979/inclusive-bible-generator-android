@@ -344,6 +344,17 @@ class GeminiNanoImageDescriber(private val appContext: Context) {
         return false
     }
 
+    private fun hasSymbolicLinkInLineage(file: File): Boolean {
+        var current: File? = file.absoluteFile
+        while (current != null) {
+            if (try { Files.isSymbolicLink(current.toPath()) } catch (_: Throwable) { true }) {
+                return true
+            }
+            current = current.parentFile
+        }
+        return false
+    }
+
     private fun decodeSampledBitmap(
         imageBytes: ByteArray?,
         imagePath: String?,
@@ -359,13 +370,8 @@ class GeminiNanoImageDescriber(private val appContext: Context) {
             BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, boundsOptions)
         } else if (!imagePath.isNullOrBlank()) {
             val file = File(imagePath)
-            // 🛡️ Sentinel: Reject symlinks before opening local image files for on-device inference
-            val isSymlink = try {
-                Files.isSymbolicLink(file.toPath())
-            } catch (_: Throwable) {
-                true
-            }
-            if (isSymlink || !file.exists() || !file.isFile) return null
+            // 🛡️ Sentinel: Reject symbolic links across the full ancestor path lineage before opening local image files
+            if (hasSymbolicLinkInLineage(file) || !file.exists() || !file.isFile) return null
             val fileSize = file.length()
             if (fileSize <= 0L || fileSize > MAX_IMAGE_BYTES) return null
             val header = ByteArray(12)

@@ -93,3 +93,8 @@
 **Vulnerability:** `MediaExportService.buildShareFiles()` validated `audioPath` and `muxedPath` with `_isRegularFileWithinBounds()` (`followLinks: false`) but returned `XFile(imagePath)` unvalidated, and `pruneTransientFiles()` (`temp_file_cleanup.dart`) called `dir.list()` with default `followLinks: true`.
 **Learning:** Securing secondary/muxed paths without guarding the primary `imagePath` fallback leaves `buildShareFiles()` open to sharing symlinks/directories, and `Directory.list()` follows symlinks unless `followLinks: false` is passed explicitly.
 **Prevention:** Validate `imagePath` with `_isRegularFileWithinBounds()` at the start of `buildShareFiles()`, abort `captureSaveAndShareImage()` if no valid files are returned, and always pass `followLinks: false` to `Directory.list()` during transient cleanup.
+
+## 2026-12-05 - Ancestor Symlink Lineage Gap in GeminiNanoImageDescriber
+**Vulnerability:** `GeminiNanoImageDescriber.decodeSampledBitmap()` (`GeminiNanoImageDescriber.kt`) only checked `Files.isSymbolicLink(file.toPath())` on the leaf file without walking parent directories, unlike `VerseVideoMuxer.kt`.
+**Learning:** Security hardening applied to one native Kotlin channel helper (`VerseVideoMuxer.kt`) left sibling native image decoder (`GeminiNanoImageDescriber.kt`) vulnerable to symlinked ancestor directory traversal.
+**Prevention:** Enforce `hasSymbolicLinkInLineage(file)` consistently across all native Kotlin file-decoding entrypoints (`VerseVideoMuxer.kt` and `GeminiNanoImageDescriber.kt`).
