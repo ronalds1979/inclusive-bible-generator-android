@@ -146,10 +146,12 @@ void main() {
       await tester.enterText(find.byType(TextField).last, 'a');
       await tester.pump();
       expect(searchButton().onPressed, isNull);
+      expect(find.text('Enter at least 2 characters to search.'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).last, 'xyz');
       await tester.pump();
       expect(searchButton().onPressed, isNotNull);
+      expect(find.text('Enter at least 2 characters to search.'), findsNothing);
 
       await tester.tap(find.widgetWithText(FilledButton, 'Search'));
       await tester.pumpAndSettle();

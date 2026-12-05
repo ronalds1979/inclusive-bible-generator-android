@@ -290,5 +290,6 @@
   "copied_btn": "Copied!",
   "verse_search_results_count": "{count} verses found",
   "book_search_results_count": "{count} books found",
-  "clear_custom_image_tooltip": "Revert to built-in background"
+  "clear_custom_image_tooltip": "Revert to built-in background",
+  "verse_search_min_chars_hint": "Enter at least 2 characters to search."
 }

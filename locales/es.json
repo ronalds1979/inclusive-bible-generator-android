@@ -290,5 +290,6 @@
   "copied_btn": "¡Copiado!",
   "verse_search_results_count": "{count} versículos encontrados",
   "book_search_results_count": "{count} libros encontrados",
-  "clear_custom_image_tooltip": "Volver al fondo integrado"
+  "clear_custom_image_tooltip": "Volver al fondo integrado",
+  "verse_search_min_chars_hint": "Introduce al menos 2 caracteres para buscar."
 }

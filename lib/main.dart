@@ -1244,9 +1244,14 @@ class _MyHomePageState extends State<MyHomePage> {
                       ValueListenableBuilder<TextEditingValue>(
                         valueListenable: _verseSearchController,
                         builder: (context, value, _) {
+                          final String trimmedQuery = value.text.trim();
+                          final bool tooShort =
+                              trimmedQuery.isNotEmpty &&
+                              trimmedQuery.length < 2;
                           final bool canSearch =
-                              !searching && value.text.trim().length >= 2;
+                              !searching && trimmedQuery.length >= 2;
                           return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(
                                 child: TextField(
@@ -1265,6 +1270,13 @@ class _MyHomePageState extends State<MyHomePage> {
                                       lang,
                                       "verse_search_hint",
                                     ),
+                                    helperText: tooShort
+                                        ? generator.getLocaleString(
+                                            lang,
+                                            "verse_search_min_chars_hint",
+                                          )
+                                        : null,
+                                    helperMaxLines: 2,
                                     border: const OutlineInputBorder(),
                                     isDense: true,
                                     suffixIconConstraints: const BoxConstraints(
@@ -1334,7 +1346,13 @@ class _MyHomePageState extends State<MyHomePage> {
                                 ? null
                                 : () {
                                     HapticFeedback.selectionClick();
-                                    _verseSearchController.text = label;
+                                    _verseSearchController.value =
+                                        TextEditingValue(
+                                          text: label,
+                                          selection: TextSelection.collapsed(
+                                            offset: label.length,
+                                          ),
+                                        );
                                     runSearch(label);
                                   },
                           );
