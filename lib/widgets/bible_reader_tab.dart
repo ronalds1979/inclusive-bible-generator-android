@@ -44,6 +44,8 @@ class BibleReaderTab extends StatefulWidget {
   final String ttsGender;
   final double ttsSpeedMultiplier;
   final bool colorBlindUiEnabled;
+  final bool sermonModeEnabled;
+  final ValueChanged<bool>? onSermonModeChanged;
   final bool voiceInputAvailable;
   final VoiceVerseService? voiceVerseService;
   final GeminiHandoffService geminiHandoffService;
@@ -78,6 +80,8 @@ class BibleReaderTab extends StatefulWidget {
     required this.onShareSelectedVerses,
     this.onTtsGenderChanged,
     this.colorBlindUiEnabled = false,
+    this.sermonModeEnabled = false,
+    this.onSermonModeChanged,
     this.voiceInputAvailable = false,
     this.voiceVerseService,
     this.geminiHandoffService = const GeminiHandoffService(),
@@ -152,6 +156,9 @@ class BibleReaderTabState extends State<BibleReaderTab> {
         ? oldWidget.bibleVersionsMap[oldWidget.selectedVersionName!]
         : null;
     final String? newId = _currentBibleId;
+    if (widget.sermonModeEnabled && !oldWidget.sermonModeEnabled) {
+      unawaited(_stopChapterAudio());
+    }
     if (oldWidget.bibleLang != widget.bibleLang || oldId != newId) {
       _stopChapterAudio();
       _loadChapter();
@@ -437,7 +444,9 @@ class BibleReaderTabState extends State<BibleReaderTab> {
   }
 
   void _toggleVerseSelection(int verseNum) {
-    HapticFeedback.selectionClick();
+    if (!widget.sermonModeEnabled) {
+      HapticFeedback.selectionClick();
+    }
     setState(() {
       _focusedVerse = verseNum;
       if (_selectedVerses.contains(verseNum)) {
@@ -476,7 +485,9 @@ class BibleReaderTabState extends State<BibleReaderTab> {
 
   void _applyHighlightToSelection(BibleHighlightColor? color) {
     if (_selectedVerses.isEmpty) return;
-    HapticFeedback.lightImpact();
+    if (!widget.sermonModeEnabled) {
+      HapticFeedback.lightImpact();
+    }
     final Map<String, BibleHighlightColor> next =
         Map<String, BibleHighlightColor>.from(_highlights);
     for (final int v in _selectedVerses) {
@@ -535,7 +546,9 @@ class BibleReaderTabState extends State<BibleReaderTab> {
     final String ref = _formatVerseSelectionReference(sorted);
     final String body = _combineSelectedVerseText(sorted);
     final String formatted = '$body\n— $ref ($_shortVersionLabel)';
-    HapticFeedback.lightImpact();
+    if (!widget.sermonModeEnabled) {
+      HapticFeedback.lightImpact();
+    }
     Clipboard.setData(ClipboardData(text: formatted));
     setState(() => _selectedVerses.clear());
     ScaffoldMessenger.of(context).clearSnackBars();
@@ -662,6 +675,13 @@ class BibleReaderTabState extends State<BibleReaderTab> {
   Future<void> _startVoiceNavigation() async {
     final VoiceVerseService? voice = widget.voiceVerseService;
     if (voice == null) return;
+    if (widget.sermonModeEnabled) {
+      final String msg = _t('sermon_mode_blocked_msg');
+      _announceToScreenReader(msg);
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      return;
+    }
     _stopChapterAudio();
     final String locale = TtsService.resolveTargetLocale(
       _ttsLangForBibleLang(),
@@ -778,6 +798,15 @@ class BibleReaderTabState extends State<BibleReaderTab> {
   }
 
   Future<void> _toggleChapterAudio() async {
+    if (widget.sermonModeEnabled) {
+      await _stopChapterAudio();
+      if (!mounted) return;
+      final String msg = _t('sermon_mode_blocked_msg');
+      _announceToScreenReader(msg);
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      return;
+    }
     if (_isPlayingAudio) {
       await _pauseChapterAudio();
       return;
@@ -1818,6 +1847,38 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                     onChanged: (bool enabled) =>
                         apply(_typography.copyWith(reduceAutoScroll: enabled)),
                   ),
+                  if (widget.onSermonModeChanged != null)
+                    SwitchListTile(
+                      key: const Key('bible_sermon_mode_switch'),
+                      contentPadding: EdgeInsets.zero,
+                      secondary: ExcludeSemantics(
+                        child: Icon(
+                          widget.sermonModeEnabled
+                              ? Icons.volume_off_rounded
+                              : Icons.church_outlined,
+                          color: widget.sermonModeEnabled
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
+                        ),
+                      ),
+                      title: Text(
+                        _t('sermon_mode_label'),
+                        style: textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        _t('sermon_mode_desc'),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      value: widget.sermonModeEnabled,
+                      onChanged: (bool enabled) {
+                        widget.onSermonModeChanged?.call(enabled);
+                        setSheetState(() {});
+                      },
+                    ),
                 ],
               ),
             );
@@ -1937,7 +1998,7 @@ class BibleReaderTabState extends State<BibleReaderTab> {
     final Widget playButton = IconButton(
       key: const Key('bible_play_audio_button'),
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      color: barFg,
+      color: widget.sermonModeEnabled ? colors.onSurfaceVariant : barFg,
       style: (_isPlayingAudio || _isAudioPaused)
           ? IconButton.styleFrom(
               backgroundColor: colors.primaryContainer,
@@ -1945,14 +2006,20 @@ class BibleReaderTabState extends State<BibleReaderTab> {
             )
           : null,
       icon: Icon(
-        _isPlayingAudio ? Icons.pause_rounded : Icons.play_arrow_rounded,
+        widget.sermonModeEnabled
+            ? Icons.volume_off_rounded
+            : (_isPlayingAudio
+                  ? Icons.pause_rounded
+                  : Icons.play_arrow_rounded),
       ),
       tooltip: _t(
-        _isPlayingAudio
-            ? 'bible_pause_audio_tooltip'
-            : (_isAudioPaused
-                  ? 'bible_resume_audio_tooltip'
-                  : 'bible_play_chapter_tooltip'),
+        widget.sermonModeEnabled
+            ? 'sermon_mode_blocked_msg'
+            : (_isPlayingAudio
+                  ? 'bible_pause_audio_tooltip'
+                  : (_isAudioPaused
+                        ? 'bible_resume_audio_tooltip'
+                        : 'bible_play_chapter_tooltip')),
       ),
       onPressed: _verses.isEmpty ? null : _toggleChapterAudio,
     );

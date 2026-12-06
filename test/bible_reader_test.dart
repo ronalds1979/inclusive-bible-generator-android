@@ -672,5 +672,64 @@ void main() {
         }
       },
     );
+
+    testWidgets(
+      'Sermon Mode mutes chapter audio and voice navigation cleanly',
+      (WidgetTester tester) async {
+        tester.platformDispatcher.localeTestValue = const Locale('en', 'US');
+        addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+        await tester.binding.setSurfaceSize(const Size(412, 915));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        final _FakeChapterTtsService fakeTts = _FakeChapterTtsService();
+
+        await tester.runAsync(() async {
+          await tester.pumpWidget(
+            MyApp(
+              ttsService: fakeTts,
+              voiceVerseService: const _FakeVoiceNavService(['Psalm 23']),
+              highlightService: _MemoryBibleHighlightService(),
+              offlineBibleCache: _MemoryOfflineBibleCache(),
+              chapterFetcherOverride: ({
+                required String bibleId,
+                required int bookNr,
+                required int chapter,
+                required String lang,
+              }) async {
+                if (bookNr == 19 && chapter == 23) {
+                  return const {1: 'The Lord is my shepherd.'};
+                }
+                return const {16: 'For God so loved the world.'};
+              },
+            ),
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        });
+        await tester.pumpAndSettle();
+
+        // Turn on Sermon Mode from the AppBar toggle.
+        expect(find.byKey(const Key('sermon_mode_button')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('sermon_mode_button')));
+        await tester.pumpAndSettle();
+        expect(fakeTts.stopped, isTrue);
+
+        // Tapping Play while Sermon Mode is active must NOT speak any utterance.
+        await tester.tap(find.byKey(const Key('bible_play_audio_button')));
+        await tester.pumpAndSettle();
+        expect(fakeTts.spokenUtterances, isEmpty);
+
+        // Tapping Voice nav while Sermon Mode is active must NOT navigate away.
+        await tester.tap(find.byKey(const Key('bible_voice_nav_button')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('The Lord is my shepherd.'), findsNothing);
+
+        // Turning Sermon Mode off re-enables audio playback.
+        await tester.tap(find.byKey(const Key('sermon_mode_button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('bible_play_audio_button')));
+        await tester.pumpAndSettle();
+        expect(fakeTts.spokenUtterances, isNotEmpty);
+      },
+    );
   });
 }

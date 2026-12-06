@@ -270,7 +270,7 @@ void main() {
         await tester.tap(aboutBtn);
         await tester.pumpAndSettle();
 
-        expect(find.text('About Inclusive Bible Generator'), findsOneWidget);
+        expect(find.text('About Inclusive Bible'), findsOneWidget);
         expect(find.text('Powered by YouVersion Platform'), findsOneWidget);
         expect(find.text('Visit YouVersion Platform'), findsOneWidget);
       },

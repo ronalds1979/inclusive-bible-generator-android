@@ -1,5 +1,5 @@
 {
-  "title": "Inclusive Bible Generator",
+  "title": "Inclusive Bible",
   "instructions": "¡Elige un versículo, personaliza el fondo y estilo, y comparte contenido accesible!",
   "tab_verse": "Versículo",
   "tab_background": "Fondo",
@@ -231,7 +231,7 @@
   "color_blind_ui_title": "Colores de Estado para Daltonismo",
   "color_blind_ui_subtitle": "Usa azul y ámbar en lugar de rojo/verde para los indicadores de estado de la app.",
   "about_tooltip": "Acerca de y Créditos",
-  "about_title": "Acerca de Inclusive Bible Generator",
+  "about_title": "Acerca de Inclusive Bible",
   "about_description": "Una aplicación gratuita y centrada en la accesibilidad para crear tarjetas bíblicas compartibles, texto alternativo para lectores de pantalla, subtítulos y narración en audio.",
   "about_youversion_heading": "Impulsado por YouVersion Platform",
   "about_youversion_credit": "Agradecimiento especial a YouVersion Platform por compartir la API que trae las traducciones de la Biblia, los pasajes y el Versículo del Día a esta aplicación, ayudando a que las Escrituras sean accesibles para todos.",
@@ -258,7 +258,7 @@
   "votd_loaded_msg": "¡Versículo del Día cargado!",
   "error_loading_votd_msg": "Error al cargar el Versículo del Día.",
   "generating_content_msg": "Generando contenido...",
-  "loading_app_semantics": "Cargando Inclusive Bible Generator",
+  "loading_app_semantics": "Cargando Inclusive Bible",
   "searching_verses_semantics": "Buscando versículos bíblicos",
   "inclusivity_status_passed": "Aprobado",
   "inclusivity_status_needs_attention": "Requiere atención",
@@ -359,5 +359,12 @@
   "bible_plain_summary_title": "Resumen en lenguaje sencillo",
   "bible_plain_summary_hint": "Pide a Gemini una explicación fácil de leer de este pasaje (usa tu propia app gratuita de Gemini).",
   "bible_plain_summary_share_btn": "Abrir en Gemini",
-  "bible_plain_summary_copy_btn": "Copiar solicitud"
+  "bible_plain_summary_copy_btn": "Copiar solicitud",
+  "sermon_mode_label": "Modo Sermón",
+  "sermon_mode_desc": "Silencia todo el audio, avisos de voz y vibraciones durante el sermón",
+  "sermon_mode_on_tooltip": "Modo Sermón activo (sonidos silenciados) — toca para desactivar",
+  "sermon_mode_off_tooltip": "Activar Modo Sermón (silenciar todos los sonidos)",
+  "sermon_mode_enabled_msg": "Modo Sermón activado — todos los sonidos silenciados",
+  "sermon_mode_disabled_msg": "Modo Sermón desactivado — audio habilitado",
+  "sermon_mode_blocked_msg": "El audio está silenciado mientras el Modo Sermón está activo"
 }

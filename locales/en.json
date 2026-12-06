@@ -1,5 +1,5 @@
 {
-  "title": "Inclusive Bible Generator",
+  "title": "Inclusive Bible",
   "instructions": "Choose a verse, customize the background & style, and share accessible content!",
   "tab_verse": "Verse",
   "tab_background": "Background",
@@ -231,7 +231,7 @@
   "color_blind_ui_title": "Color-Blind-Friendly Status Colors",
   "color_blind_ui_subtitle": "Uses blue and amber instead of red/green for status indicators across the app.",
   "about_tooltip": "About & Credits",
-  "about_title": "About Inclusive Bible Generator",
+  "about_title": "About Inclusive Bible",
   "about_description": "A free, accessibility-first app for creating shareable Bible verse graphics, screen-reader Alt-Text, captions, and audio narration.",
   "about_youversion_heading": "Powered by YouVersion Platform",
   "about_youversion_credit": "Special thanks to YouVersion Platform for sharing the API that brings Bible translations, passages, and the daily Verse of the Day to this app, helping make Scripture accessible to everyone.",
@@ -258,7 +258,7 @@
   "votd_loaded_msg": "Verse of the Day loaded!",
   "error_loading_votd_msg": "Error loading Verse of the Day.",
   "generating_content_msg": "Generating content...",
-  "loading_app_semantics": "Loading Inclusive Bible Generator",
+  "loading_app_semantics": "Loading Inclusive Bible",
   "searching_verses_semantics": "Searching Bible verses",
   "inclusivity_status_passed": "Passed",
   "inclusivity_status_needs_attention": "Needs attention",
@@ -359,5 +359,12 @@
   "bible_plain_summary_title": "Plain-Language Summary",
   "bible_plain_summary_hint": "Ask Gemini for an easy-to-read explanation of this passage (uses your own free Gemini app).",
   "bible_plain_summary_share_btn": "Open in Gemini",
-  "bible_plain_summary_copy_btn": "Copy Prompt"
+  "bible_plain_summary_copy_btn": "Copy Prompt",
+  "sermon_mode_label": "Sermon Mode",
+  "sermon_mode_desc": "Silences all audio playback, voice chimes, and vibration during sermons",
+  "sermon_mode_on_tooltip": "Sermon Mode active (all sounds muted) — tap to turn off",
+  "sermon_mode_off_tooltip": "Turn on Sermon Mode (mute all sounds)",
+  "sermon_mode_enabled_msg": "Sermon Mode on — all sounds are muted",
+  "sermon_mode_disabled_msg": "Sermon Mode off — audio enabled",
+  "sermon_mode_blocked_msg": "Audio is muted while Sermon Mode is active"
 }

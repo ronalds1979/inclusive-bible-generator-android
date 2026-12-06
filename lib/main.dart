@@ -132,7 +132,7 @@ class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Inclusive Bible Generator',
+      title: 'Inclusive Bible',
       debugShowCheckedModeBanner: false,
       locale: _appLocale,
       supportedLocales: const [
@@ -346,6 +346,7 @@ class _MyHomePageState extends State<MyHomePage> {
   bool _geminiHandoffEnabled = false;
   bool _highContrastUiEnabled = false;
   bool _colorBlindUiEnabled = false;
+  bool _sermonModeEnabled = false;
   bool _voiceInputAvailable = false;
   bool _isListeningVoice = false;
   bool _isDescribingImage = false;
@@ -897,6 +898,7 @@ class _MyHomePageState extends State<MyHomePage> {
           _geminiHandoffEnabled = decoded['gemini_handoff_enabled'] == true;
           _highContrastUiEnabled = decoded['high_contrast_ui'] == true;
           _colorBlindUiEnabled = decoded['color_blind_ui'] == true;
+          _sermonModeEnabled = decoded['sermon_mode_enabled'] == true;
           if (_highContrastUiEnabled) {
             widget.onHighContrastChanged?.call(true);
           }
@@ -919,6 +921,7 @@ class _MyHomePageState extends State<MyHomePage> {
           'gemini_handoff_enabled': _geminiHandoffEnabled,
           'high_contrast_ui': _highContrastUiEnabled,
           'color_blind_ui': _colorBlindUiEnabled,
+          'sermon_mode_enabled': _sermonModeEnabled,
         }),
       );
     } catch (e) {
@@ -1770,10 +1773,48 @@ class _MyHomePageState extends State<MyHomePage> {
     });
   }
 
+  void _setSermonMode(bool enabled) {
+    if (_sermonModeEnabled == enabled) return;
+    setState(() {
+      _sermonModeEnabled = enabled;
+      if (enabled && isPlayingAudioPreview) {
+        isPlayingAudioPreview = false;
+        _spokenWordRangeNotifier.value = null;
+      }
+    });
+    if (enabled) {
+      unawaited(ttsService.stop());
+    }
+    unawaited(_saveAdvancedPreferences());
+    final String lang = getLangKey();
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          generator.getLocaleString(
+            lang,
+            enabled ? "sermon_mode_enabled_msg" : "sermon_mode_disabled_msg",
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _listenForVerseByVoice() async {
     if (!_voiceInputAvailable || _isListeningVoice) return;
-    HapticFeedback.lightImpact();
     final String lang = getLangKey();
+    if (_sermonModeEnabled) {
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            generator.getLocaleString(lang, "sermon_mode_blocked_msg"),
+          ),
+        ),
+      );
+      return;
+    }
+    HapticFeedback.lightImpact();
     final String locale = TtsService.resolveTargetLocale(getAudioLangKey());
     setState(() {
       _isListeningVoice = true;
@@ -1806,6 +1847,27 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   Future<void> _toggleAudioPreview() async {
+    if (_sermonModeEnabled) {
+      if (isPlayingAudioPreview) {
+        await ttsService.stop();
+        _spokenWordRangeNotifier.value = null;
+        setState(() => isPlayingAudioPreview = false);
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              generator.getLocaleString(
+                getLangKey(),
+                "sermon_mode_blocked_msg",
+              ),
+            ),
+          ),
+        );
+      }
+      return;
+    }
     HapticFeedback.selectionClick();
     if (isPlayingAudioPreview) {
       await ttsService.stop();
@@ -2112,6 +2174,20 @@ class _MyHomePageState extends State<MyHomePage> {
                         });
                         setDialogState(() {});
                         unawaited(_saveAdvancedPreferences());
+                      },
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        generator.getLocaleString(lang, "sermon_mode_label"),
+                      ),
+                      subtitle: Text(
+                        generator.getLocaleString(lang, "sermon_mode_desc"),
+                      ),
+                      value: _sermonModeEnabled,
+                      onChanged: (bool value) {
+                        _setSermonMode(value);
+                        setDialogState(() {});
                       },
                     ),
                   ],
@@ -6633,7 +6709,7 @@ class _MyHomePageState extends State<MyHomePage> {
             liveRegion: true,
             child: CircularProgressIndicator(
               semanticsLabel: loadingLabel.isEmpty
-                  ? "Loading Inclusive Bible Generator"
+                  ? "Loading Inclusive Bible"
                   : loadingLabel,
             ),
           ),
@@ -6749,6 +6825,8 @@ class _MyHomePageState extends State<MyHomePage> {
       ttsGender: gender,
       ttsSpeedMultiplier: _ttsSpeedMultiplier,
       colorBlindUiEnabled: _colorBlindUiEnabled,
+      sermonModeEnabled: _sermonModeEnabled,
+      onSermonModeChanged: _setSermonMode,
       voiceInputAvailable: _voiceInputAvailable,
       voiceVerseService: voiceVerseService,
       geminiHandoffService: geminiHandoffService,
@@ -6803,20 +6881,102 @@ class _MyHomePageState extends State<MyHomePage> {
       ],
     );
 
+    final bool compactAppBar =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(14.0) > 20.0;
+
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 12,
-        title: Text(
-          generator.getLocaleString(lang, "title"),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            height: 1.15,
+        titleSpacing: compactAppBar ? 8 : 12,
+        title: Semantics(
+          header: true,
+          label: generator.getLocaleString(lang, "title"),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!compactAppBar) ...[
+                ExcludeSemantics(
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(
+                      Icons.auto_stories_rounded,
+                      size: 17,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: ExcludeSemantics(
+                  child: Text.rich(
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: 'Inclusive',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                fontFamily: 'AtkinsonHyperlegible',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context).colorScheme.primary,
+                                letterSpacing: 0.1,
+                              ),
+                        ),
+                        TextSpan(
+                          text: ' Bible',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                fontFamily: 'Lora',
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.onSurface,
+                                letterSpacing: -0.2,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         actions: [
+          if (!compactAppBar)
+            IconButton(
+              key: const Key('sermon_mode_button'),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              style: _sermonModeEnabled
+                  ? IconButton.styleFrom(
+                      backgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.primaryContainer,
+                      foregroundColor: Theme.of(
+                        context,
+                      ).colorScheme.onPrimaryContainer,
+                    )
+                  : null,
+              icon: Icon(
+                _sermonModeEnabled
+                    ? Icons.volume_off_rounded
+                    : Icons.church_outlined,
+              ),
+              tooltip: generator.getLocaleString(
+                lang,
+                _sermonModeEnabled
+                    ? "sermon_mode_on_tooltip"
+                    : "sermon_mode_off_tooltip",
+              ),
+              onPressed: () => _setSermonMode(!_sermonModeEnabled),
+            ),
           IconButton(
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.info_outline),
@@ -6833,13 +6993,13 @@ class _MyHomePageState extends State<MyHomePage> {
             onPressed: _showAdvancedFeaturesDialog,
           ),
           Padding(
-            padding: const EdgeInsets.only(right: 8.0),
+            padding: const EdgeInsets.only(right: 6.0),
             child: Semantics(
               label:
                   "${generator.getLocaleString(lang, "app_language_label")}: $currentLang",
               child: Container(
-                constraints: const BoxConstraints(minHeight: 48, minWidth: 76),
-                padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                constraints: const BoxConstraints(minHeight: 48, minWidth: 52),
+                padding: const EdgeInsets.symmetric(horizontal: 6.0),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(24),
@@ -6850,14 +7010,16 @@ class _MyHomePageState extends State<MyHomePage> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    ExcludeSemantics(
-                      child: Icon(
-                        Icons.language,
-                        size: 16,
-                        color: Theme.of(context).colorScheme.primary,
+                    if (!compactAppBar) ...[
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.language,
+                          size: 16,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
+                      const SizedBox(width: 4),
+                    ],
                     DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
                         isDense: true,
@@ -6870,7 +7032,10 @@ class _MyHomePageState extends State<MyHomePage> {
                                 (String value) => Align(
                                   alignment: Alignment.centerLeft,
                                   child: Text(
-                                    _shortLanguageCode(value),
+                                    MediaQuery.sizeOf(context).width < 360 &&
+                                            value.startsWith("Português")
+                                        ? "PT"
+                                        : _shortLanguageCode(value),
                                     style: Theme.of(context)
                                         .textTheme
                                         .labelMedium
