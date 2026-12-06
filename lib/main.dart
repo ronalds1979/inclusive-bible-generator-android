@@ -1203,11 +1203,21 @@ class _MyHomePageState extends State<MyHomePage> {
       "verse_search_theme_faith",
     ];
 
+    final FocusNode searchFocusNode = FocusNode();
     final BibleSearchResult? picked = await showDialog<BibleSearchResult>(
       context: context,
       builder: (BuildContext dialogContext) {
         return StatefulBuilder(
           builder: (BuildContext context, StateSetter setDialogState) {
+            void clearSearch() {
+              _verseSearchController.clear();
+              setDialogState(() {
+                results = const [];
+                hasSearched = false;
+              });
+              searchFocusNode.requestFocus();
+            }
+
             Future<void> runSearch(String rawQuery) async {
               final String q = rawQuery.trim();
               if (q.length < 2 || searching) return;
@@ -1256,6 +1266,7 @@ class _MyHomePageState extends State<MyHomePage> {
                               Expanded(
                                 child: TextField(
                                   controller: _verseSearchController,
+                                  focusNode: searchFocusNode,
                                   // 🛡️ Sentinel: Cap search query length at the UI boundary (matches GetBibleAPI.searchVerses)
                                   maxLength: 160,
                                   autofocus: true,
@@ -1296,14 +1307,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                             ),
                                             onPressed: searching
                                                 ? null
-                                                : () {
-                                                    _verseSearchController
-                                                        .clear();
-                                                    setDialogState(() {
-                                                      results = const [];
-                                                      hasSearched = false;
-                                                    });
-                                                  },
+                                                : clearSearch,
                                           )
                                         : null,
                                   ),
@@ -1385,12 +1389,35 @@ class _MyHomePageState extends State<MyHomePage> {
                       else if (results.isEmpty)
                         Semantics(
                           liveRegion: true,
-                          child: Text(
-                            generator.getLocaleString(
-                              lang,
-                              "verse_search_empty",
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12.0),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ExcludeSemantics(
+                                    child: Icon(
+                                      Icons.search_off,
+                                      size: 32,
+                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    generator.getLocaleString(lang, "verse_search_empty"),
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                                    onPressed: clearSearch,
+                                    icon: const ExcludeSemantics(child: Icon(Icons.clear, size: 18)),
+                                    label: Text(generator.getLocaleString(lang, "clear_btn")),
+                                  ),
+                                ],
+                              ),
                             ),
-                            style: Theme.of(context).textTheme.bodySmall,
                           ),
                         )
                       else ...[
@@ -1468,6 +1495,7 @@ class _MyHomePageState extends State<MyHomePage> {
         );
       },
     );
+    searchFocusNode.dispose();
 
     if (picked != null && mounted) {
       setState(() {
