@@ -106,13 +106,10 @@ class BibleReaderTabState extends State<BibleReaderTab> {
     VerseFontFamily.atkinsonHyperlegible,
     VerseFontFamily.sans,
     VerseFontFamily.lora,
-    VerseFontFamily.serif,
-    VerseFontFamily.montserrat,
     VerseFontFamily.playfairDisplay,
-    VerseFontFamily.monospace,
   ];
 
-  static const List<double> _speedOptions = [0.75, 1.0, 1.25, 1.5];
+  static const List<double> _speedOptions = [0.75, 1.0, 1.5];
 
   static const Color sepiaSurface = Color(0xFFF6EFE0);
   static const Color sepiaOnSurface = Color(0xFF2B2118);

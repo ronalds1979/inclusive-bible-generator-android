@@ -201,9 +201,9 @@ void main() {
       await tester.tap(frostedChip);
       await tester.pumpAndSettle();
 
-      final montserratChip = find.text('Montserrat');
-      await tester.ensureVisible(montserratChip);
-      await tester.tap(montserratChip);
+      final loraChip = find.text('Lora');
+      await tester.ensureVisible(loraChip);
+      await tester.tap(loraChip);
       await tester.pumpAndSettle();
 
       final Text previewVerse = tester.widget<Text>(
@@ -212,7 +212,7 @@ void main() {
           matching: find.text('The Lord is my shepherd.'),
         ),
       );
-      expect(previewVerse.style?.fontFamily, equals('Montserrat'));
+      expect(previewVerse.style?.fontFamily, equals('Lora'));
       expect(previewVerse.style?.fontWeight, equals(FontWeight.w400));
       expect(previewVerse.style?.fontStyle, equals(FontStyle.italic));
       expect(previewVerse.textAlign, equals(TextAlign.right));
@@ -247,7 +247,7 @@ void main() {
       await tester.tap(find.text('Style'));
       await tester.pumpAndSettle();
 
-      final presetChip = find.text('Frosted Devotional');
+      final presetChip = find.text('Classic Editorial');
       await tester.ensureVisible(presetChip);
       await tester.tap(presetChip);
       await tester.pumpAndSettle();
@@ -258,9 +258,9 @@ void main() {
           matching: find.text('The Lord is my shepherd.'),
         ),
       );
-      expect(previewVerse().style?.fontFamily, equals('Lora'));
-      expect(previewVerse().style?.fontStyle, equals(FontStyle.italic));
-      expect(previewVerse().style?.height, equals(1.40));
+      expect(previewVerse().style?.fontFamily, equals('PlayfairDisplay'));
+      expect(previewVerse().style?.fontWeight, equals(FontWeight.bold));
+      expect(previewVerse().style?.height, equals(1.30));
       final resetBtn = find.text('Reset Style');
       expect(resetBtn, findsOneWidget);
       await tester.ensureVisible(resetBtn);
@@ -300,20 +300,11 @@ void main() {
       expect(find.text('Typography'), findsOneWidget);
       expect(find.text('Readability & Contrast'), findsOneWidget);
 
-      // Select Script font on long verse -> legibility tip appears
-      final scriptChip = find.text('Script');
-      await tester.ensureVisible(scriptChip);
-      await tester.tap(scriptChip);
+      // Select Lora font on long verse
+      final loraChip = find.text('Lora');
+      await tester.ensureVisible(loraChip);
+      await tester.tap(loraChip);
       await tester.pumpAndSettle();
-
-      final useLoraBtn = find.text('Use Lora');
-      await tester.ensureVisible(useLoraBtn);
-      expect(useLoraBtn, findsOneWidget);
-
-      // Tap 1-tap fix -> switches to Lora and dismisses tip
-      await tester.tap(useLoraBtn);
-      await tester.pumpAndSettle();
-      expect(find.text('Use Lora'), findsNothing);
 
       Text previewVerse() => tester.widget<Text>(
         find.descendant(

@@ -173,8 +173,9 @@ void main() {
         await tester.tap(find.text('Audio & Text'));
         await tester.pumpAndSettle();
 
-        // Select 1.25x speech rate
-        await tester.tap(find.widgetWithText(ChoiceChip, '1.25x'));
+        // Select 1.5x speech rate (1.25x removed)
+        expect(find.widgetWithText(ChoiceChip, '1.25x'), findsNothing);
+        await tester.tap(find.widgetWithText(ChoiceChip, '1.5x'));
         await tester.pumpAndSettle();
 
         // Start audio preview
@@ -185,7 +186,7 @@ void main() {
 
         expect(
           fakeTts.lastSpeechRate,
-          closeTo(TtsService.documentarySpeechRate * 1.25, 0.001),
+          closeTo(TtsService.documentarySpeechRate * 1.5, 0.001),
         );
 
         // Switch to Step 1 (Verse tab) — persistent Stop Audio banner must remain visible

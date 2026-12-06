@@ -248,6 +248,13 @@ class _MyHomePageState extends State<MyHomePage> {
     MapEntry(Colors.black, "color_black"),
   ];
 
+  static const List<VerseFontFamily> _curatedStyleFonts = [
+    VerseFontFamily.atkinsonHyperlegible,
+    VerseFontFamily.sans,
+    VerseFontFamily.lora,
+    VerseFontFamily.playfairDisplay,
+  ];
+
   static const List<MapEntry<String, VerseTextStyleOptions>> _stylePresets = [
     MapEntry(
       "preset_editorial",
@@ -260,30 +267,6 @@ class _MyHomePageState extends State<MyHomePage> {
         backdrop: VerseTextBackdrop.none,
         accent: VerseCardAccent.divider,
         lineHeight: 1.30,
-      ),
-    ),
-    MapEntry(
-      "preset_minimal",
-      VerseTextStyleOptions(
-        fontFamily: VerseFontFamily.montserrat,
-        isBold: true,
-        isItalic: false,
-        shadow: VerseTextShadow.soft,
-        textAlign: TextAlign.left,
-        backdrop: VerseTextBackdrop.none,
-        lineHeight: 1.25,
-      ),
-    ),
-    MapEntry(
-      "preset_devotional",
-      VerseTextStyleOptions(
-        fontFamily: VerseFontFamily.lora,
-        isBold: false,
-        isItalic: true,
-        shadow: VerseTextShadow.none,
-        textAlign: TextAlign.center,
-        backdrop: VerseTextBackdrop.frosted,
-        lineHeight: 1.40,
       ),
     ),
     MapEntry(
@@ -534,7 +517,7 @@ class _MyHomePageState extends State<MyHomePage> {
   bool generateAudio = false;
   bool isPlayingAudioPreview = false;
   double _ttsSpeedMultiplier = 1.0;
-  static const List<double> _ttsSpeedOptions = [0.75, 1.0, 1.25, 1.5];
+  static const List<double> _ttsSpeedOptions = [0.75, 1.0, 1.5];
   String gender = "Female";
   final List<String> genders = const ["Female", "Male"];
 
@@ -4293,7 +4276,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                 Wrap(
                                   spacing: 8,
                                   runSpacing: 8,
-                                  children: VerseFontFamily.values.map((
+                                  children: _curatedStyleFonts.map((
                                     family,
                                   ) {
                                     final String label = generator
