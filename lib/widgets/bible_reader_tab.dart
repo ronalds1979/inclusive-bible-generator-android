@@ -53,6 +53,7 @@ class BibleReaderTab extends StatefulWidget {
   final BibleReaderSearchCallback? verseSearchOverride;
   final ValueChanged<String> onBibleLanguageChanged;
   final ValueChanged<String> onBibleVersionChanged;
+  final ValueChanged<String>? onTtsGenderChanged;
   final void Function({
     required int bookNr,
     required int chapter,
@@ -75,6 +76,7 @@ class BibleReaderTab extends StatefulWidget {
     required this.onBibleLanguageChanged,
     required this.onBibleVersionChanged,
     required this.onShareSelectedVerses,
+    this.onTtsGenderChanged,
     this.colorBlindUiEnabled = false,
     this.voiceInputAvailable = false,
     this.voiceVerseService,
@@ -221,6 +223,23 @@ class BibleReaderTabState extends State<BibleReaderTab> {
     setState(() {
       _typography = loaded;
     });
+    if (loaded.ttsGender != widget.ttsGender) {
+      widget.onTtsGenderChanged?.call(loaded.ttsGender);
+    }
+  }
+
+  String get _activeVoiceGender => _typography.ttsGender;
+
+  void _setVoiceGender(String nextGender) {
+    final String normalized = nextGender == 'Male' ? 'Male' : 'Female';
+    if (normalized == _typography.ttsGender) return;
+    _updateTypography(_typography.copyWith(ttsGender: normalized));
+    widget.onTtsGenderChanged?.call(normalized);
+    if (_isPlayingAudio && _playingVerse != null && _verses.isNotEmpty) {
+      final List<int> sorted = _verses.keys.toList()..sort();
+      final int curIdx = sorted.indexOf(_playingVerse!);
+      unawaited(_startPlaybackFromIndex(curIdx >= 0 ? curIdx : 0));
+    }
   }
 
   void _updateTypography(BibleReaderTypography next) {
@@ -705,7 +724,7 @@ class BibleReaderTabState extends State<BibleReaderTab> {
       final bool ok = await widget.ttsService.speakUtterance(
         text: spokenHeader,
         lang: ttsLang,
-        gender: widget.ttsGender,
+        gender: _activeVoiceGender,
         speechRate: rate,
         configureVoice: true,
       );
@@ -740,7 +759,7 @@ class BibleReaderTabState extends State<BibleReaderTab> {
       final bool completed = await widget.ttsService.speakUtterance(
         text: text,
         lang: ttsLang,
-        gender: widget.ttsGender,
+        gender: _activeVoiceGender,
         speechRate: rate,
         configureVoice: !voiceConfigured,
       );
@@ -1663,6 +1682,47 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                       );
                     }).toList(),
                   ),
+                  const SizedBox(height: 14),
+                  Text(
+                    _t('gender_label'),
+                    style: textTheme.labelMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        key: const Key('bible_voice_female_chip'),
+                        avatar: const ExcludeSemantics(
+                          child: Icon(Icons.record_voice_over_outlined, size: 16),
+                        ),
+                        label: Text(_t('gender_female')),
+                        selected: _activeVoiceGender == 'Female',
+                        onSelected: (bool isSelected) {
+                          if (!isSelected) return;
+                          _setVoiceGender('Female');
+                          setSheetState(() {});
+                        },
+                      ),
+                      ChoiceChip(
+                        key: const Key('bible_voice_male_chip'),
+                        avatar: const ExcludeSemantics(
+                          child: Icon(Icons.record_voice_over, size: 16),
+                        ),
+                        label: Text(_t('gender_male')),
+                        selected: _activeVoiceGender == 'Male',
+                        onSelected: (bool isSelected) {
+                          if (!isSelected) return;
+                          _setVoiceGender('Male');
+                          setSheetState(() {});
+                        },
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   SwitchListTile(
                     key: const Key('bible_dyslexia_mode_switch'),
@@ -2043,6 +2103,26 @@ class BibleReaderTabState extends State<BibleReaderTab> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              Tooltip(
+                message:
+                    '${_t('gender_label')} ${_activeVoiceGender == 'Male' ? _t('gender_male') : _t('gender_female')}',
+                child: TextButton(
+                  key: const Key('bible_audio_voice_button'),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    foregroundColor: colors.onPrimaryContainer,
+                  ),
+                  onPressed: () => _setVoiceGender(
+                    _activeVoiceGender == 'Male' ? 'Female' : 'Male',
+                  ),
+                  child: Text(
+                    _activeVoiceGender == 'Male'
+                        ? _t('gender_male')
+                        : _t('gender_female'),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
               Tooltip(
                 message: _t('bible_audio_speed_tooltip'),
                 child: TextButton(

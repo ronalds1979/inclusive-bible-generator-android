@@ -6773,6 +6773,11 @@ class _MyHomePageState extends State<MyHomePage> {
           unawaited(_savePreferredBibleVersion(bibleLang, newVersion));
         }
       },
+      onTtsGenderChanged: (String newGender) {
+        if (newGender != gender) {
+          setState(() => gender = newGender);
+        }
+      },
       onShareSelectedVerses: _shareFromBibleReader,
     );
 

@@ -37,6 +37,7 @@ class BibleReaderTypography {
   final BibleReadingTheme readingTheme;
   final bool readingRulerEnabled;
   final bool reduceAutoScroll;
+  final String ttsGender;
 
   const BibleReaderTypography({
     this.fontFamily = defaultFontFamily,
@@ -45,6 +46,7 @@ class BibleReaderTypography {
     this.readingTheme = BibleReadingTheme.system,
     this.readingRulerEnabled = false,
     this.reduceAutoScroll = false,
+    this.ttsGender = 'Female',
   });
 
   /// Effective font family (uses Braille Institute's Atkinson Hyperlegible in dyslexia mode).
@@ -80,6 +82,7 @@ class BibleReaderTypography {
     BibleReadingTheme? readingTheme,
     bool? readingRulerEnabled,
     bool? reduceAutoScroll,
+    String? ttsGender,
   }) {
     return BibleReaderTypography(
       fontFamily: fontFamily ?? this.fontFamily,
@@ -88,6 +91,9 @@ class BibleReaderTypography {
       readingTheme: readingTheme ?? this.readingTheme,
       readingRulerEnabled: readingRulerEnabled ?? this.readingRulerEnabled,
       reduceAutoScroll: reduceAutoScroll ?? this.reduceAutoScroll,
+      ttsGender: ttsGender == 'Male'
+          ? 'Male'
+          : (ttsGender == 'Female' ? 'Female' : this.ttsGender),
     );
   }
 }
@@ -230,6 +236,9 @@ class BibleHighlightService {
       );
       final bool readingRulerEnabled = decoded['readingRulerEnabled'] == true;
       final bool reduceAutoScroll = decoded['reduceAutoScroll'] == true;
+      final String ttsGender = decoded['ttsGender'] == 'Male'
+          ? 'Male'
+          : 'Female';
       return BibleReaderTypography(
         fontFamily: family,
         fontSize: size,
@@ -237,6 +246,7 @@ class BibleHighlightService {
         readingTheme: readingTheme,
         readingRulerEnabled: readingRulerEnabled,
         reduceAutoScroll: reduceAutoScroll,
+        ttsGender: ttsGender,
       );
     } catch (e) {
       if (kDebugMode) {
@@ -261,6 +271,7 @@ class BibleHighlightService {
           'readingTheme': typography.readingTheme.id,
           'readingRulerEnabled': typography.readingRulerEnabled,
           'reduceAutoScroll': typography.reduceAutoScroll,
+          'ttsGender': typography.ttsGender,
         }),
       );
     } catch (e) {

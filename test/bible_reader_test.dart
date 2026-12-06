@@ -16,6 +16,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 class _FakeChapterTtsService extends TtsService {
   final List<String> spokenUtterances = <String>[];
+  String? lastGender;
   bool stopped = false;
 
   @override
@@ -27,6 +28,7 @@ class _FakeChapterTtsService extends TtsService {
     bool configureVoice = true,
   }) async {
     spokenUtterances.add(text);
+    lastGender = gender;
     return true;
   }
 
@@ -198,6 +200,7 @@ void main() {
             readingTheme: BibleReadingTheme.sepia,
             readingRulerEnabled: true,
             reduceAutoScroll: true,
+            ttsGender: 'Male',
           ),
         );
 
@@ -209,6 +212,7 @@ void main() {
         expect(reloaded.readingTheme, equals(BibleReadingTheme.sepia));
         expect(reloaded.readingRulerEnabled, isTrue);
         expect(reloaded.reduceAutoScroll, isTrue);
+        expect(reloaded.ttsGender, equals('Male'));
       } finally {
         if (await tempDir.exists()) {
           await tempDir.delete(recursive: true);
@@ -464,8 +468,14 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('bible_increase_font_button')));
         await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const Key('bible_voice_male_chip')),
+        );
+        await tester.tap(find.byKey(const Key('bible_voice_male_chip')));
+        await tester.pumpAndSettle();
         expect(highlightService.typography.fontFamily, equals(VerseFontFamily.lora));
         expect(highlightService.typography.fontSize, equals(19.0));
+        expect(highlightService.typography.ttsGender, equals('Male'));
         // Close bottom sheet.
         Navigator.of(tester.element(find.byKey(const Key('bible_font_lora')))).pop();
         await tester.pumpAndSettle();
@@ -500,10 +510,11 @@ void main() {
         await tester.pump(const Duration(seconds: 5));
         await tester.pumpAndSettle();
 
-        // Tap Play button to narrate chapter via TTS.
+        // Tap Play button to narrate chapter via TTS with the selected Male voice.
         await tester.tap(find.byKey(const Key('bible_play_audio_button')));
         await tester.pumpAndSettle();
         expect(fakeTts.spokenUtterances, isNotEmpty);
+        expect(fakeTts.lastGender, equals('Male'));
 
         // Open search sheet and jump to a search result.
         await tester.tap(find.byKey(const Key('bible_search_button')));
