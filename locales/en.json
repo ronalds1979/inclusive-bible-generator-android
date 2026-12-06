@@ -293,6 +293,7 @@
   "clear_custom_image_tooltip": "Revert to built-in background",
   "verse_search_min_chars_hint": "Enter at least 2 characters to search.",
   "tab_bible": "Bible",
+  "tab_share": "Share",
   "bible_select_book_chapter": "Select book and chapter",
   "bible_select_version_lang": "Select Bible version and language",
   "bible_play_chapter_tooltip": "Play chapter audio",

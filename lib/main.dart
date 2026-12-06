@@ -366,6 +366,8 @@ class _MyHomePageState extends State<MyHomePage> {
 
   late int _selectedTabIndex = widget.initialTabIndex.clamp(0, _totalTabs - 1);
   late bool _bibleTabVisited = _selectedTabIndex == _tabBible;
+  late int _lastCreatorTabIndex =
+      _selectedTabIndex >= _tabVerse ? _selectedTabIndex : _tabVerse;
 
   String currentLang = "Português (Brasil)";
   final List<String> languages = const [
@@ -6161,7 +6163,11 @@ class _MyHomePageState extends State<MyHomePage> {
     }
     setState(() {
       _selectedTabIndex = index;
-      if (index == _tabBible) _bibleTabVisited = true;
+      if (index == _tabBible) {
+        _bibleTabVisited = true;
+      } else {
+        _lastCreatorTabIndex = index;
+      }
     });
     if (index >= _tabVerse && _workspaceScrollController.hasClients) {
       if (MediaQuery.of(context).disableAnimations) {
@@ -6196,6 +6202,7 @@ class _MyHomePageState extends State<MyHomePage> {
       verseController.text = combinedText;
       referenceController.text = formattedReference;
       _selectedTabIndex = _tabVerse;
+      _lastCreatorTabIndex = _tabVerse;
     });
     // Refresh Alt-Text and caption immediately for the verse handed off from the Bible reader.
     final String uiLang = getLangKey();
@@ -6313,11 +6320,12 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  Widget _buildBottomActionBar(String lang) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
+  Widget _buildBottomActionBar(
+    String lang, {
+    bool includeBottomSafeArea = true,
+  }) {
+    final Widget barContent = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           border: Border(
@@ -6494,6 +6502,120 @@ class _MyHomePageState extends State<MyHomePage> {
             ),
           ],
         ),
+      );
+    return includeBottomSafeArea
+        ? SafeArea(top: false, child: barContent)
+        : barContent;
+  }
+
+  Widget _buildCreatorStepSubTabs(String lang) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final List<({int index, IconData icon, IconData selectedIcon, String key})>
+    steps = [
+      (
+        index: _tabVerse,
+        icon: Icons.format_quote_outlined,
+        selectedIcon: Icons.format_quote,
+        key: "tab_verse",
+      ),
+      (
+        index: _tabBackground,
+        icon: Icons.wallpaper_outlined,
+        selectedIcon: Icons.wallpaper,
+        key: "tab_background",
+      ),
+      (
+        index: _tabStyle,
+        icon: Icons.text_fields_outlined,
+        selectedIcon: Icons.text_fields,
+        key: "tab_style",
+      ),
+      (
+        index: _tabAudio,
+        icon: Icons.record_voice_over_outlined,
+        selectedIcon: Icons.record_voice_over,
+        key: "tab_audio",
+      ),
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(
+          bottom: BorderSide(
+            color: colors.outlineVariant.withValues(alpha: 0.6),
+          ),
+        ),
+      ),
+      child: Row(
+        children: steps.map((step) {
+          final bool isActive = _selectedTabIndex == step.index;
+          final String label = generator.getLocaleString(lang, step.key);
+          return Expanded(
+            child: Semantics(
+              button: true,
+              selected: isActive,
+              label: label,
+              child: Tooltip(
+                message: label,
+                child: Material(
+                  color: isActive
+                      ? colors.secondaryContainer
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _selectTab(step.index),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 4,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            ExcludeSemantics(
+                              child: Icon(
+                                isActive ? step.selectedIcon : step.icon,
+                                size: 20,
+                                color: isActive
+                                    ? colors.onSecondaryContainer
+                                    : colors.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            ExcludeSemantics(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: textTheme.labelSmall?.copyWith(
+                                  fontWeight: isActive
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: isActive
+                                      ? colors.onSecondaryContainer
+                                      : colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }
@@ -6590,9 +6712,16 @@ class _MyHomePageState extends State<MyHomePage> {
       _stepTabKeys.length - 1,
     );
 
-    final Widget tabNavigation = NavigationBar(
-      selectedIndex: _selectedTabIndex,
-      onDestinationSelected: _selectTab,
+    final Widget primaryBottomNavigation = NavigationBar(
+      height: 64,
+      selectedIndex: isBibleTab ? 0 : 1,
+      onDestinationSelected: (int destIndex) {
+        if (destIndex == 0) {
+          _selectTab(_tabBible);
+        } else {
+          _selectTab(_lastCreatorTabIndex);
+        }
+      },
       destinations: [
         NavigationDestination(
           icon: const Icon(Icons.menu_book_outlined),
@@ -6600,27 +6729,14 @@ class _MyHomePageState extends State<MyHomePage> {
           label: generator.getLocaleString(lang, "tab_bible"),
         ),
         NavigationDestination(
-          icon: const Icon(Icons.format_quote_outlined),
-          selectedIcon: const Icon(Icons.format_quote),
-          label: generator.getLocaleString(lang, "tab_verse"),
-        ),
-        NavigationDestination(
-          icon: const Icon(Icons.wallpaper_outlined),
-          selectedIcon: const Icon(Icons.wallpaper),
-          label: generator.getLocaleString(lang, "tab_background"),
-        ),
-        NavigationDestination(
-          icon: const Icon(Icons.text_fields_outlined),
-          selectedIcon: const Icon(Icons.text_fields),
-          label: generator.getLocaleString(lang, "tab_style"),
-        ),
-        NavigationDestination(
-          icon: const Icon(Icons.record_voice_over_outlined),
-          selectedIcon: const Icon(Icons.record_voice_over),
-          label: generator.getLocaleString(lang, "tab_audio"),
+          icon: const Icon(Icons.share_outlined),
+          selectedIcon: const Icon(Icons.share),
+          label: generator.getLocaleString(lang, "tab_share"),
         ),
       ],
     );
+
+    final Widget creatorStepTabs = _buildCreatorStepSubTabs(lang);
 
     final Widget bibleReaderWorkspace = BibleReaderTab(
       generator: generator,
@@ -6800,8 +6916,14 @@ class _MyHomePageState extends State<MyHomePage> {
         ],
       ),
       bottomNavigationBar: isBibleTab
-          ? tabNavigation
-          : _buildBottomActionBar(lang),
+          ? primaryBottomNavigation
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildBottomActionBar(lang, includeBottomSafeArea: false),
+                primaryBottomNavigation,
+              ],
+            ),
       body: FocusTraversalGroup(
         policy: ReadingOrderTraversalPolicy(),
         child: IndexedStack(
@@ -6827,7 +6949,7 @@ class _MyHomePageState extends State<MyHomePage> {
                             controller: _workspaceScrollController,
                             child: Column(
                               children: [
-                                tabNavigation,
+                                creatorStepTabs,
                                 _buildStepProgressHeader(lang),
                                 Padding(
                                   padding: const EdgeInsets.all(16.0),
@@ -6838,7 +6960,7 @@ class _MyHomePageState extends State<MyHomePage> {
                           )
                         : Column(
                             children: [
-                              tabNavigation,
+                              creatorStepTabs,
                               _buildStepProgressHeader(lang),
                               Expanded(
                                 child: SingleChildScrollView(
@@ -6885,7 +7007,7 @@ class _MyHomePageState extends State<MyHomePage> {
                           ).colorScheme.surfaceContainerHighest.withAlpha(80),
                           child: Center(child: previewWidget),
                         ),
-                        tabNavigation,
+                        creatorStepTabs,
                         _buildStepProgressHeader(lang),
                         Expanded(
                           child: SingleChildScrollView(
