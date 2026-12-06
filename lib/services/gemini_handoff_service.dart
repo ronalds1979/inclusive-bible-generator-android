@@ -115,7 +115,8 @@ class GeminiHandoffService {
     final String trimmed = imagePath.trim();
     if (trimmed.isEmpty) return null;
     try {
-      // 🛡️ Sentinel: Reject symlinks, non-files, oversized files, and non-raster payloads before external share
+      // 🛡️ Sentinel: Reject symlinks across the full ancestor lineage, non-files, oversized files, and non-raster payloads before external share
+      if (await hasSymbolicLinkInLineage(trimmed)) return null;
       final FileSystemEntityType entityType = await FileSystemEntity.type(
         trimmed,
         followLinks: false,

@@ -1145,20 +1145,22 @@ class _MyHomePageState extends State<MyHomePage> {
       final File selectedFile = File(image.path);
       bool isSafeImage = false;
       try {
-        final FileSystemEntityType entityType = await FileSystemEntity.type(
-          image.path,
-          followLinks: false,
-        );
-        if (entityType == FileSystemEntityType.file) {
-          final int fileSize = await selectedFile.length();
-          final List<int> headerBytes = await selectedFile
-              .openRead(0, 12)
-              .fold<List<int>>(<int>[], (acc, chunk) => acc..addAll(chunk));
-          isSafeImage =
-              fileSize > 0 &&
-              fileSize <= 20 * 1024 * 1024 &&
-              isValidRasterImageBytes(Uint8List.fromList(headerBytes)) &&
-              await hasSafeImageDimensionsFile(selectedFile.path);
+        if (!await hasSymbolicLinkInLineage(image.path)) {
+          final FileSystemEntityType entityType = await FileSystemEntity.type(
+            image.path,
+            followLinks: false,
+          );
+          if (entityType == FileSystemEntityType.file) {
+            final int fileSize = await selectedFile.length();
+            final List<int> headerBytes = await selectedFile
+                .openRead(0, 12)
+                .fold<List<int>>(<int>[], (acc, chunk) => acc..addAll(chunk));
+            isSafeImage =
+                fileSize > 0 &&
+                fileSize <= 20 * 1024 * 1024 &&
+                isValidRasterImageBytes(Uint8List.fromList(headerBytes)) &&
+                await hasSafeImageDimensionsFile(selectedFile.path);
+          }
         }
       } catch (_) {
         isSafeImage = false;
