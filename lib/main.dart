@@ -2190,6 +2190,25 @@ class _MyHomePageState extends State<MyHomePage> {
                         setDialogState(() {});
                       },
                     ),
+                    const Divider(height: 16),
+                    ListTile(
+                      key: const Key('about_credits_menu_item'),
+                      contentPadding: EdgeInsets.zero,
+                      minVerticalPadding: 12,
+                      leading: const ExcludeSemantics(
+                        child: Icon(Icons.info_outline),
+                      ),
+                      title: Text(
+                        generator.getLocaleString(lang, "about_tooltip"),
+                      ),
+                      trailing: const ExcludeSemantics(
+                        child: Icon(Icons.chevron_right_rounded),
+                      ),
+                      onTap: () {
+                        Navigator.of(dialogContext).pop();
+                        _showAboutDialog();
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -6897,52 +6916,56 @@ class _MyHomePageState extends State<MyHomePage> {
               if (!compactAppBar) ...[
                 ExcludeSemantics(
                   child: Container(
-                    width: 30,
-                    height: 30,
+                    width: 32,
+                    height: 32,
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
                       Icons.auto_stories_rounded,
-                      size: 17,
+                      size: 18,
                       color: Theme.of(context).colorScheme.onPrimaryContainer,
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 9),
               ],
               Flexible(
                 child: ExcludeSemantics(
-                  child: Text.rich(
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: 'Inclusive',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                fontFamily: 'AtkinsonHyperlegible',
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: Theme.of(context).colorScheme.primary,
-                                letterSpacing: 0.1,
-                              ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'INCLUSIVE',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          fontFamily: 'AtkinsonHyperlegible',
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: Theme.of(context).colorScheme.primary,
+                          letterSpacing: 1.4,
+                          height: 1.0,
                         ),
-                        TextSpan(
-                          text: ' Bible',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                fontFamily: 'Lora',
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: Theme.of(context).colorScheme.onSurface,
-                                letterSpacing: -0.2,
-                              ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        'Bible',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              fontFamily: 'Lora',
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: Theme.of(context).colorScheme.onSurface,
+                              letterSpacing: -0.2,
+                              height: 1.05,
+                            ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -6977,12 +7000,6 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
               onPressed: () => _setSermonMode(!_sermonModeEnabled),
             ),
-          IconButton(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: const Icon(Icons.info_outline),
-            tooltip: generator.getLocaleString(lang, "about_tooltip"),
-            onPressed: _showAboutDialog,
-          ),
           IconButton(
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.auto_awesome),

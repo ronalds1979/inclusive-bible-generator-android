@@ -133,7 +133,13 @@ void main() {
         });
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byTooltip('About & Credits'));
+        await tester.tap(find.byTooltip('Advanced Features'));
+        await tester.pumpAndSettle();
+        final Finder aboutItem = find.byKey(
+          const Key('about_credits_menu_item'),
+        );
+        await tester.ensureVisible(aboutItem);
+        await tester.tap(aboutItem);
         await tester.pumpAndSettle();
 
         expect(find.text('Accessibility Statement'), findsOneWidget);
@@ -340,16 +346,16 @@ void main() {
           });
           await tester.pumpAndSettle();
 
-          // About dialog
-          await tester.tap(find.byTooltip('About & Credits'));
+          // Advanced Features dialog -> About dialog
+          await tester.tap(find.byTooltip('Advanced Features'));
           await tester.pumpAndSettle();
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-          await tester.tap(find.text('Close'));
-          await tester.pumpAndSettle();
-
-          // Advanced Features dialog
-          await tester.tap(find.byTooltip('Advanced Features'));
+          final Finder aboutItem = find.byKey(
+            const Key('about_credits_menu_item'),
+          );
+          await tester.ensureVisible(aboutItem);
+          await tester.tap(aboutItem);
           await tester.pumpAndSettle();
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));

@@ -265,7 +265,10 @@ void main() {
         expect(find.byTooltip('YouVersion Key'), findsNothing);
 
         // About & Credits dialog credits YouVersion Platform
-        final aboutBtn = find.byTooltip('About & Credits');
+        await tester.tap(find.byTooltip('Advanced Features'));
+        await tester.pumpAndSettle();
+        final aboutBtn = find.byKey(const Key('about_credits_menu_item'));
+        await tester.ensureVisible(aboutBtn);
         expect(aboutBtn, findsOneWidget);
         await tester.tap(aboutBtn);
         await tester.pumpAndSettle();

@@ -184,7 +184,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Portuguese default UI loaded along with NavigationBar
-      expect(find.text("Inclusive Bible"), findsOneWidget);
+      expect(find.bySemanticsLabel("Inclusive Bible"), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
 
       // Switch language to English (US/UK) using AppBar language selector
