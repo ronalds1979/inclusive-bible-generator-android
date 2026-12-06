@@ -83,6 +83,7 @@ class MediaExportService {
     required String imagePath,
     required String audioPath,
     required String outputPath,
+    String? captionText,
   }) async {
     if (_muxVideoOverride != null) {
       return _muxVideoOverride(
@@ -95,13 +96,18 @@ class MediaExportService {
       return null;
     }
     try {
+      final Map<String, dynamic> args = <String, dynamic>{
+        'imagePath': imagePath,
+        'audioPath': audioPath,
+        'outputPath': outputPath,
+      };
+      final String? trimmedCaption = captionText?.trim();
+      if (trimmedCaption != null && trimmedCaption.isNotEmpty) {
+        args['captionText'] = trimmedCaption;
+      }
       final String? result = await _muxerChannel.invokeMethod<String>(
         'muxImageAndAudio',
-        {
-          'imagePath': imagePath,
-          'audioPath': audioPath,
-          'outputPath': outputPath,
-        },
+        args,
       );
       return result;
     } catch (e) {
@@ -127,6 +133,7 @@ class MediaExportService {
     required String imagePath,
     required Directory tempDir,
     String? audioPath,
+    String? videoCaptionText,
     int? timestamp,
   }) async {
     // 🛡️ Sentinel: Validate imagePath as a non-symlink regular file within bounds before muxing or sharing
@@ -150,6 +157,7 @@ class MediaExportService {
           imagePath: imagePath,
           audioPath: audioPath,
           outputPath: videoPath,
+          captionText: videoCaptionText,
         );
         if (muxedPath != null &&
             await _isRegularFileWithinBounds(
@@ -181,6 +189,7 @@ class MediaExportService {
     required String altText,
     required String caption,
     String? audioPath,
+    String? videoCaptionText,
   }) async {
     try {
       final RenderObject? renderObject = boundaryKey.currentContext
@@ -222,6 +231,7 @@ class MediaExportService {
         imagePath: imgFile.path,
         tempDir: tempDir,
         audioPath: audioPath,
+        videoCaptionText: videoCaptionText,
         timestamp: timestamp,
       );
       if (filesToShare.isEmpty) return false;

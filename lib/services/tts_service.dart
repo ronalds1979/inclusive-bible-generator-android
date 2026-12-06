@@ -652,6 +652,32 @@ class TtsService {
     return null;
   }
 
+  /// Speaks a single utterance and awaits completion when supported by the
+  /// platform TTS engine. Used for continuous verse-by-verse chapter narration.
+  Future<bool> speakUtterance({
+    required String text,
+    required String lang,
+    required String gender,
+    double? speechRate,
+    bool configureVoice = true,
+  }) async {
+    final String cleaned = text.trim();
+    if (cleaned.isEmpty) return false;
+    try {
+      if (configureVoice) {
+        await _configureNarratorVoice(lang, gender, speechRate: speechRate);
+      }
+      await _flutterTts.awaitSpeakCompletion(true);
+      final dynamic result = await _flutterTts.speak(cleaned);
+      return result == 1 || result == true;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint("Error speaking TTS utterance: $e");
+      }
+      return false;
+    }
+  }
+
   Future<void> stop() async {
     try {
       await _flutterTts.stop();

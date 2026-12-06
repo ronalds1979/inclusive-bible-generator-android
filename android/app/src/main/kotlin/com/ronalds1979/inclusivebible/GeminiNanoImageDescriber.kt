@@ -344,13 +344,35 @@ class GeminiNanoImageDescriber(private val appContext: Context) {
         return false
     }
 
+    private val androidUserRootRegex = Regex("^/data/user/\\d+$")
+    private val androidEmulatedRootRegex = Regex("^/storage/emulated/\\d+$")
+
+    private fun isAndroidSystemRoot(path: String): Boolean {
+        return path == "/data/data" ||
+            path == "/data/user" ||
+            path == "/data" ||
+            path == "/sdcard" ||
+            path == "/mnt/sdcard" ||
+            path == "/storage/self/primary" ||
+            path == "/storage/emulated" ||
+            path == "/storage" ||
+            path == "/mnt" ||
+            androidUserRootRegex.matches(path) ||
+            androidEmulatedRootRegex.matches(path)
+    }
+
     private fun hasSymbolicLinkInLineage(file: File): Boolean {
         var current: File? = file.absoluteFile
+        var isAncestor = false
         while (current != null) {
+            if (isAncestor && isAndroidSystemRoot(current.path)) {
+                break
+            }
             if (try { Files.isSymbolicLink(current.toPath()) } catch (_: Throwable) { true }) {
                 return true
             }
             current = current.parentFile
+            isAncestor = true
         }
         return false
     }

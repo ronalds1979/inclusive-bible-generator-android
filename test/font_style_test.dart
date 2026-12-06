@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:app/generator.dart';
@@ -163,7 +163,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearLocaleTestValue);
 
       await tester.runAsync(() async {
-        await tester.pumpWidget(const MyApp());
+        await tester.pumpWidget(const MyApp(initialTabIndex: 1));
         await Future<void>.delayed(const Duration(milliseconds: 200));
       });
       await tester.pumpAndSettle();
@@ -234,7 +234,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearLocaleTestValue);
 
       await tester.runAsync(() async {
-        await tester.pumpWidget(const MyApp());
+        await tester.pumpWidget(const MyApp(initialTabIndex: 1));
         await Future<void>.delayed(const Duration(milliseconds: 200));
       });
       await tester.pumpAndSettle();
@@ -281,7 +281,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearLocaleTestValue);
 
       await tester.runAsync(() async {
-        await tester.pumpWidget(const MyApp());
+        await tester.pumpWidget(const MyApp(initialTabIndex: 1));
         await Future<void>.delayed(const Duration(milliseconds: 200));
       });
       await tester.pumpAndSettle();
@@ -358,7 +358,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearLocaleTestValue);
 
       await tester.runAsync(() async {
-        await tester.pumpWidget(const MyApp());
+        await tester.pumpWidget(const MyApp(initialTabIndex: 1));
         await Future<void>.delayed(const Duration(milliseconds: 200));
       });
       await tester.pumpAndSettle();

@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,7 +53,7 @@ void main() {
         await tester.binding.setSurfaceSize(const Size(412, 915));
 
         await tester.runAsync(() async {
-          await tester.pumpWidget(const MyApp());
+          await tester.pumpWidget(const MyApp(initialTabIndex: 1));
           await Future<void>.delayed(const Duration(milliseconds: 200));
         });
         await tester.pumpAndSettle();
@@ -79,7 +79,7 @@ void main() {
         final SemanticsHandle handle = tester.ensureSemantics();
         try {
           await tester.runAsync(() async {
-            await tester.pumpWidget(const MyApp());
+            await tester.pumpWidget(const MyApp(initialTabIndex: 1));
             await Future<void>.delayed(const Duration(milliseconds: 200));
           });
           await tester.pumpAndSettle();
@@ -105,7 +105,7 @@ void main() {
         addTearDown(() => tester.binding.setSurfaceSize(null));
 
         await tester.runAsync(() async {
-          await tester.pumpWidget(const MyApp());
+          await tester.pumpWidget(const MyApp(initialTabIndex: 1));
           await Future<void>.delayed(const Duration(milliseconds: 200));
         });
         await tester.pumpAndSettle();
@@ -128,7 +128,7 @@ void main() {
         await tester.binding.setSurfaceSize(const Size(412, 915));
 
         await tester.runAsync(() async {
-          await tester.pumpWidget(const MyApp());
+          await tester.pumpWidget(const MyApp(initialTabIndex: 1));
           await Future<void>.delayed(const Duration(milliseconds: 200));
         });
         await tester.pumpAndSettle();
@@ -152,7 +152,7 @@ void main() {
         addTearDown(fakeTts.stop);
 
         await tester.runAsync(() async {
-          await tester.pumpWidget(MyApp(ttsService: fakeTts));
+          await tester.pumpWidget(MyApp(initialTabIndex: 1, ttsService: fakeTts));
           await Future<void>.delayed(const Duration(milliseconds: 200));
         });
         await tester.pumpAndSettle();
@@ -294,7 +294,7 @@ void main() {
           final SemanticsHandle handle = tester.ensureSemantics();
           try {
             await tester.runAsync(() async {
-              await tester.pumpWidget(const MyApp());
+              await tester.pumpWidget(const MyApp(initialTabIndex: 1));
               await Future<void>.delayed(const Duration(milliseconds: 200));
             });
             await tester.pumpAndSettle();
@@ -335,7 +335,7 @@ void main() {
         final SemanticsHandle handle = tester.ensureSemantics();
         try {
           await tester.runAsync(() async {
-            await tester.pumpWidget(const MyApp());
+            await tester.pumpWidget(const MyApp(initialTabIndex: 1));
             await Future<void>.delayed(const Duration(milliseconds: 200));
           });
           await tester.pumpAndSettle();
@@ -415,7 +415,7 @@ void main() {
         addTearDown(() => tester.binding.setSurfaceSize(null));
 
         await tester.runAsync(() async {
-          await tester.pumpWidget(const MyApp());
+          await tester.pumpWidget(const MyApp(initialTabIndex: 1));
           await Future<void>.delayed(const Duration(milliseconds: 200));
         });
         await tester.pumpAndSettle();

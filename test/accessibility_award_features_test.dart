@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+﻿import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -179,6 +179,7 @@ void main() {
         await tester.runAsync(() async {
           await tester.pumpWidget(
             const MyApp(
+              initialTabIndex: 1,
               voiceVerseService: _FakeVoiceVerseService(
                 available: true,
                 spokenResult: 'Psalm chapter 23 verse 1',
@@ -254,7 +255,7 @@ void main() {
         addTearDown(tester.platformDispatcher.clearLocaleTestValue);
 
         await tester.runAsync(() async {
-          await tester.pumpWidget(const MyApp());
+          await tester.pumpWidget(const MyApp(initialTabIndex: 1));
           await Future<void>.delayed(const Duration(milliseconds: 200));
         });
         await tester.pumpAndSettle();
@@ -284,6 +285,7 @@ void main() {
         await tester.runAsync(() async {
           await tester.pumpWidget(
             const MyApp(
+              initialTabIndex: 1,
               voiceVerseService: _FakeVoiceVerseService(
                 available: true,
                 spokenResult: 'John chapter 3 verse 16',

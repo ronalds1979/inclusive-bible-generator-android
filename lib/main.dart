@@ -14,15 +14,18 @@ import 'package:url_launcher/url_launcher.dart';
 import 'book_mapping.dart';
 import 'generator.dart';
 import 'getbible_api.dart';
+import 'services/bible_highlight_service.dart';
 import 'services/color_accessibility.dart';
 import 'services/contrast_sampler.dart';
 import 'services/gemini_handoff_service.dart';
 import 'services/gemini_nano_service.dart';
 import 'services/image_validation.dart';
 import 'services/media_export_service.dart';
+import 'services/offline_bible_cache.dart';
 import 'services/temp_file_cleanup.dart';
 import 'services/tts_service.dart';
 import 'services/voice_verse_service.dart';
+import 'widgets/bible_reader_tab.dart';
 import 'widgets/verse_preview_card.dart';
 import 'widgets/vision_simulation.dart';
 
@@ -62,6 +65,10 @@ class MyApp extends StatefulWidget {
     String versionId,
     String lang,
   )? verseSearchOverride;
+  final ChapterVersesFetcher? chapterFetcherOverride;
+  final BibleHighlightService? highlightService;
+  final OfflineBibleCache? offlineBibleCache;
+  final int initialTabIndex;
 
   const MyApp({
     super.key,
@@ -73,6 +80,10 @@ class MyApp extends StatefulWidget {
     this.voiceVerseService,
     this.contrastSampler,
     this.verseSearchOverride,
+    this.chapterFetcherOverride,
+    this.highlightService,
+    this.offlineBibleCache,
+    this.initialTabIndex = 0,
   });
 
   @override
@@ -151,6 +162,10 @@ class _MyAppState extends State<MyApp> {
         voiceVerseService: widget.voiceVerseService,
         contrastSampler: widget.contrastSampler,
         verseSearchOverride: widget.verseSearchOverride,
+        chapterFetcherOverride: widget.chapterFetcherOverride,
+        highlightService: widget.highlightService,
+        offlineBibleCache: widget.offlineBibleCache,
+        initialTabIndex: widget.initialTabIndex,
         highContrastUi: _highContrastUi,
         onHighContrastChanged: (bool value) {
           if (_highContrastUi != value) {
@@ -180,6 +195,10 @@ class MyHomePage extends StatefulWidget {
     String versionId,
     String lang,
   )? verseSearchOverride;
+  final ChapterVersesFetcher? chapterFetcherOverride;
+  final BibleHighlightService? highlightService;
+  final OfflineBibleCache? offlineBibleCache;
+  final int initialTabIndex;
   final bool highContrastUi;
   final ValueChanged<bool>? onHighContrastChanged;
   final ValueChanged<Locale>? onLocaleChanged;
@@ -194,6 +213,10 @@ class MyHomePage extends StatefulWidget {
     this.voiceVerseService,
     this.contrastSampler,
     this.verseSearchOverride,
+    this.chapterFetcherOverride,
+    this.highlightService,
+    this.offlineBibleCache,
+    this.initialTabIndex = 0,
     this.highContrastUi = false,
     this.onHighContrastChanged,
     this.onLocaleChanged,
@@ -278,7 +301,7 @@ class _MyHomePageState extends State<MyHomePage> {
     MapEntry(
       "preset_dyslexia",
       VerseTextStyleOptions(
-        fontFamily: VerseFontFamily.sans,
+        fontFamily: VerseFontFamily.atkinsonHyperlegible,
         isBold: false,
         isItalic: false,
         shadow: VerseTextShadow.none,
@@ -293,6 +316,13 @@ class _MyHomePageState extends State<MyHomePage> {
   String? _copiedField;
   Timer? _copyFeedbackTimer;
   final ScrollController _workspaceScrollController = ScrollController();
+
+  static const int _tabBible = 0;
+  static const int _tabVerse = 1;
+  static const int _tabBackground = 2;
+  static const int _tabStyle = 3;
+  static const int _tabAudio = 4;
+  static const int _totalTabs = 5;
 
   static const List<String> _stepTabKeys = [
     "tab_verse",
@@ -334,7 +364,8 @@ class _MyHomePageState extends State<MyHomePage> {
   final ValueNotifier<(int, int)?> _spokenWordRangeNotifier =
       ValueNotifier<(int, int)?>(null);
 
-  int _selectedTabIndex = 0;
+  late int _selectedTabIndex = widget.initialTabIndex.clamp(0, _totalTabs - 1);
+  late bool _bibleTabVisited = _selectedTabIndex == _tabBible;
 
   String currentLang = "Português (Brasil)";
   final List<String> languages = const [
@@ -2124,14 +2155,23 @@ class _MyHomePageState extends State<MyHomePage> {
     });
 
     String? audioPath;
+    String? videoCaptionText;
     if (generateAudio) {
+      final String audioLang = getAudioLangKey();
       audioPath = await ttsService.generateAudio(
         verse: verse,
         reference: reference,
-        lang: getAudioLangKey(),
+        lang: audioLang,
         gender: gender,
         speechRate: TtsService.documentarySpeechRate * _ttsSpeedMultiplier,
       );
+      if (audioPath != null) {
+        videoCaptionText = TtsService.buildSpokenScript(
+          verse: verse,
+          reference: reference,
+          lang: audioLang,
+        );
+      }
     }
 
     final bool exported = await mediaExportService.captureSaveAndShareImage(
@@ -2139,6 +2179,7 @@ class _MyHomePageState extends State<MyHomePage> {
       altText: altText,
       caption: caption,
       audioPath: audioPath,
+      videoCaptionText: videoCaptionText,
     );
 
     if (!mounted) return;
@@ -3287,7 +3328,7 @@ class _MyHomePageState extends State<MyHomePage> {
             },
           ),
         ],
-        _buildContrastWarningCard(lang, tabIndex: 1),
+        _buildContrastWarningCard(lang, tabIndex: _tabBackground),
         _buildStepNavigationRow(lang, 1),
       ],
     );
@@ -3559,8 +3600,8 @@ class _MyHomePageState extends State<MyHomePage> {
     return AnimatedBuilder(
       animation: _contrastListenable,
       builder: (context, _) {
-        // ⚡ Bolt: Skip tone badge luminance calculations & widget builds when Background tab (1) is inactive
-        if (_selectedTabIndex != 1) {
+        // ⚡ Bolt: Skip tone badge luminance calculations & widget builds when Background tab is inactive
+        if (_selectedTabIndex != _tabBackground) {
           return const SizedBox.shrink();
         }
         final double bgLum = _effectiveBackgroundLuminance();
@@ -5158,7 +5199,7 @@ class _MyHomePageState extends State<MyHomePage> {
             ),
           ],
         ),
-        _buildContrastWarningCard(lang, tabIndex: 2),
+        _buildContrastWarningCard(lang, tabIndex: _tabStyle),
         const SizedBox(height: 12),
         ValueListenableBuilder<double>(
           valueListenable: _fontSizeNotifier,
@@ -5454,7 +5495,7 @@ class _MyHomePageState extends State<MyHomePage> {
                   animation: _previewListenable,
                   builder: (context, _) {
                     // ⚡ Bolt: Skip spoken-script regex & SelectableText layout on keystrokes when Audio tab is inactive
-                    if (_selectedTabIndex != 3) {
+                    if (_selectedTabIndex != _tabAudio) {
                       return const SizedBox.shrink();
                     }
                     final String verseText = verseController.text.trim();
@@ -5591,7 +5632,7 @@ class _MyHomePageState extends State<MyHomePage> {
         AnimatedBuilder(
           animation: _previewListenable,
           builder: (context, _) {
-            if (_selectedTabIndex != 3) {
+            if (_selectedTabIndex != _tabAudio) {
               return const SizedBox.shrink();
             }
             final String verseText = verseController.text.trim();
@@ -5896,8 +5937,8 @@ class _MyHomePageState extends State<MyHomePage> {
     return AnimatedBuilder(
       animation: _scorecardListenable,
       builder: (context, _) {
-        // ⚡ Bolt: Skip scorecard WCAG/CVD contrast checks & chip rebuilds when Audio/Text tab (3) is inactive
-        if (_selectedTabIndex != 3) {
+        // ⚡ Bolt: Skip scorecard WCAG/CVD contrast checks & chip rebuilds when Audio/Text tab is inactive
+        if (_selectedTabIndex != _tabAudio) {
           return const SizedBox.shrink();
         }
         final String verseText = verseController.text.trim();
@@ -6034,7 +6075,7 @@ class _MyHomePageState extends State<MyHomePage> {
                         ),
                         ok: contrastOk,
                         onFix: () => _jumpToFixTarget(
-                          tabIndex: 2,
+                          tabIndex: _tabStyle,
                           sectionKey: _contrastSectionKey,
                         ),
                       ),
@@ -6047,13 +6088,13 @@ class _MyHomePageState extends State<MyHomePage> {
                         onFix: () {
                           if (!hasVerse) {
                             _jumpToFixTarget(
-                              tabIndex: 0,
+                              tabIndex: _tabVerse,
                               focusNode: _verseFocusNode,
                             );
                             return;
                           }
                           _jumpToFixTarget(
-                            tabIndex: 3,
+                            tabIndex: _tabAudio,
                             focusNode: _imageDescriptionFocusNode,
                           );
                         },
@@ -6065,7 +6106,7 @@ class _MyHomePageState extends State<MyHomePage> {
                         ),
                         ok: typographyOk,
                         onFix: () => _jumpToFixTarget(
-                          tabIndex: 2,
+                          tabIndex: _tabStyle,
                           sectionKey: _typographySectionKey,
                         ),
                       ),
@@ -6076,7 +6117,7 @@ class _MyHomePageState extends State<MyHomePage> {
                         ),
                         ok: captionsOk,
                         onFix: () => _jumpToFixTarget(
-                          tabIndex: 0,
+                          tabIndex: _tabVerse,
                           focusNode: _verseFocusNode,
                         ),
                       ),
@@ -6115,11 +6156,14 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   void _selectTab(int index) {
-    if (index < 0 || index >= _stepTabKeys.length || index == _selectedTabIndex) {
+    if (index < 0 || index >= _totalTabs || index == _selectedTabIndex) {
       return;
     }
-    setState(() => _selectedTabIndex = index);
-    if (_workspaceScrollController.hasClients) {
+    setState(() {
+      _selectedTabIndex = index;
+      if (index == _tabBible) _bibleTabVisited = true;
+    });
+    if (index >= _tabVerse && _workspaceScrollController.hasClients) {
       if (MediaQuery.of(context).disableAnimations) {
         _workspaceScrollController.jumpTo(0);
       } else {
@@ -6132,14 +6176,62 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
+  void _shareFromBibleReader({
+    required int bookNr,
+    required int chapter,
+    required List<int> verseNumbers,
+    required String formattedReference,
+    required String combinedText,
+  }) {
+    final String? bookName = getBookNameByNumber(bookNr, bibleLang);
+    setState(() {
+      if (bookName != null) {
+        selectedBook = bookName;
+      }
+      selectedChapter = chapter;
+      if (verseNumbers.isNotEmpty) {
+        selectedVerse = verseNumbers.first;
+        selectedEndVerse = verseNumbers.length > 1 ? verseNumbers.last : null;
+      }
+      verseController.text = combinedText;
+      referenceController.text = formattedReference;
+      _selectedTabIndex = _tabVerse;
+    });
+    // Refresh Alt-Text and caption immediately for the verse handed off from the Bible reader.
+    final String uiLang = getLangKey();
+    unawaited(
+      generator
+          .generateTexts(
+            uiLang,
+            combinedText,
+            formattedReference,
+            customDescription: _activeImageDescription,
+          )
+          .then((Map<String, String> texts) {
+            if (!mounted) return;
+            setState(() {
+              altText = texts["altText"] ?? altText;
+              caption = texts["caption"] ?? caption;
+            });
+          }),
+    );
+    if (_workspaceScrollController.hasClients) {
+      _workspaceScrollController.jumpTo(0);
+    }
+  }
+
   Widget _buildStepProgressHeader(String lang) {
+    final int creatorStep = (_selectedTabIndex - _tabVerse).clamp(
+      0,
+      _stepTabKeys.length - 1,
+    );
     final String stepName = generator.getLocaleString(
       lang,
-      _stepTabKeys[_selectedTabIndex],
+      _stepTabKeys[creatorStep],
     );
     final String label = generator
         .getLocaleString(lang, "step_progress_label")
-        .replaceAll("{current}", "${_selectedTabIndex + 1}")
+        .replaceAll("{current}", "${creatorStep + 1}")
         .replaceAll("{total}", "${_stepTabKeys.length}")
         .replaceAll("{step}", stepName);
 
@@ -6151,7 +6243,7 @@ class _MyHomePageState extends State<MyHomePage> {
         children: [
           ExcludeSemantics(
             child: LinearProgressIndicator(
-              value: (_selectedTabIndex + 1) / _stepTabKeys.length,
+              value: (creatorStep + 1) / _stepTabKeys.length,
               minHeight: 4,
             ),
           ),
@@ -6198,7 +6290,7 @@ class _MyHomePageState extends State<MyHomePage> {
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(0, 48),
               ),
-              onPressed: () => _selectTab(stepIndex - 1),
+              onPressed: () => _selectTab(_tabVerse + stepIndex - 1),
               icon: const ExcludeSemantics(
                 child: Icon(Icons.arrow_back, size: 18),
               ),
@@ -6209,7 +6301,7 @@ class _MyHomePageState extends State<MyHomePage> {
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, 48),
               ),
-              onPressed: () => _selectTab(stepIndex + 1),
+              onPressed: () => _selectTab(_tabVerse + stepIndex + 1),
               icon: const ExcludeSemantics(
                 child: Icon(Icons.arrow_forward, size: 18),
               ),
@@ -6492,6 +6584,12 @@ class _MyHomePageState extends State<MyHomePage> {
       ],
     );
 
+    final bool isBibleTab = _selectedTabIndex == _tabBible;
+    final int creatorTabIndex = (_selectedTabIndex - _tabVerse).clamp(
+      0,
+      _stepTabKeys.length - 1,
+    );
+
     final Widget tabNavigation = NavigationBar(
       selectedIndex: _selectedTabIndex,
       onDestinationSelected: _selectTab,
@@ -6499,6 +6597,11 @@ class _MyHomePageState extends State<MyHomePage> {
         NavigationDestination(
           icon: const Icon(Icons.menu_book_outlined),
           selectedIcon: const Icon(Icons.menu_book),
+          label: generator.getLocaleString(lang, "tab_bible"),
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.format_quote_outlined),
+          selectedIcon: const Icon(Icons.format_quote),
           label: generator.getLocaleString(lang, "tab_verse"),
         ),
         NavigationDestination(
@@ -6519,13 +6622,63 @@ class _MyHomePageState extends State<MyHomePage> {
       ],
     );
 
+    final Widget bibleReaderWorkspace = BibleReaderTab(
+      generator: generator,
+      uiLang: lang,
+      bibleLang: bibleLang,
+      bibleVersionsMap: bibleVersionsMap,
+      selectedVersionName:
+          selectedBibleVersion != "-" ? selectedBibleVersion : null,
+      ttsService: ttsService,
+      ttsGender: gender,
+      ttsSpeedMultiplier: _ttsSpeedMultiplier,
+      colorBlindUiEnabled: _colorBlindUiEnabled,
+      voiceInputAvailable: _voiceInputAvailable,
+      voiceVerseService: voiceVerseService,
+      geminiHandoffService: geminiHandoffService,
+      highlightService: widget.highlightService ?? const BibleHighlightService(),
+      offlineCache: widget.offlineBibleCache ?? const OfflineBibleCache(),
+      chapterFetcherOverride: widget.chapterFetcherOverride,
+      verseSearchOverride: widget.verseSearchOverride != null
+          ? ({
+              required String query,
+              required String versionId,
+              required String lang,
+            }) => widget.verseSearchOverride!(query, versionId, lang)
+          : null,
+      onBibleLanguageChanged: (String newCode) {
+        if (newCode != bibleLang) {
+          _switchBibleLanguage(newCode);
+        }
+      },
+      onBibleVersionChanged: (String newVersion) {
+        if (newVersion != selectedBibleVersion) {
+          setState(() => selectedBibleVersion = newVersion);
+          unawaited(_savePreferredBibleVersion(bibleLang, newVersion));
+        }
+      },
+      onShareSelectedVerses: _shareFromBibleReader,
+    );
+
     final Widget tabbedWorkspace = IndexedStack(
-      index: _selectedTabIndex,
+      index: creatorTabIndex,
       children: [
-        ExcludeFocus(excluding: _selectedTabIndex != 0, child: _buildVerseTab(lang)),
-        ExcludeFocus(excluding: _selectedTabIndex != 1, child: _buildBackgroundTab(lang)),
-        ExcludeFocus(excluding: _selectedTabIndex != 2, child: _buildStyleTab(lang)),
-        ExcludeFocus(excluding: _selectedTabIndex != 3, child: _buildAudioAndTextTab(lang)),
+        ExcludeFocus(
+          excluding: _selectedTabIndex != _tabVerse,
+          child: _buildVerseTab(lang),
+        ),
+        ExcludeFocus(
+          excluding: _selectedTabIndex != _tabBackground,
+          child: _buildBackgroundTab(lang),
+        ),
+        ExcludeFocus(
+          excluding: _selectedTabIndex != _tabStyle,
+          child: _buildStyleTab(lang),
+        ),
+        ExcludeFocus(
+          excluding: _selectedTabIndex != _tabAudio,
+          child: _buildAudioAndTextTab(lang),
+        ),
       ],
     );
 
@@ -6646,92 +6799,108 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomActionBar(lang),
+      bottomNavigationBar: isBibleTab
+          ? tabNavigation
+          : _buildBottomActionBar(lang),
       body: FocusTraversalGroup(
         policy: ReadingOrderTraversalPolicy(),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final bool useSideBySide =
-                constraints.maxWidth > 800 ||
-                (constraints.maxWidth > constraints.maxHeight &&
-                    constraints.maxHeight < 520);
-            if (useSideBySide) {
-              final Widget leftPane = constraints.maxHeight < 280
-                  ? SingleChildScrollView(
-                      controller: _workspaceScrollController,
-                      child: Column(
-                        children: [
-                          tabNavigation,
-                          _buildStepProgressHeader(lang),
-                          Padding(
-                            padding: const EdgeInsets.all(16.0),
-                            child: tabbedWorkspace,
-                          ),
-                        ],
-                      ),
-                    )
-                  : Column(
+        child: IndexedStack(
+          index: isBibleTab ? 0 : 1,
+          children: [
+            ExcludeFocus(
+              excluding: !isBibleTab,
+              child: _bibleTabVisited
+                  ? bibleReaderWorkspace
+                  : const SizedBox.shrink(),
+            ),
+            ExcludeFocus(
+              excluding: isBibleTab,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final bool useSideBySide =
+                      constraints.maxWidth > 800 ||
+                      (constraints.maxWidth > constraints.maxHeight &&
+                          constraints.maxHeight < 520);
+                  if (useSideBySide) {
+                    final Widget leftPane = constraints.maxHeight < 280
+                        ? SingleChildScrollView(
+                            controller: _workspaceScrollController,
+                            child: Column(
+                              children: [
+                                tabNavigation,
+                                _buildStepProgressHeader(lang),
+                                Padding(
+                                  padding: const EdgeInsets.all(16.0),
+                                  child: tabbedWorkspace,
+                                ),
+                              ],
+                            ),
+                          )
+                        : Column(
+                            children: [
+                              tabNavigation,
+                              _buildStepProgressHeader(lang),
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  controller: _workspaceScrollController,
+                                  padding: const EdgeInsets.all(16.0),
+                                  child: tabbedWorkspace,
+                                ),
+                              ),
+                            ],
+                          );
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Expanded(flex: 5, child: leftPane),
+                        Expanded(
+                          flex: 5,
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: previewWidget,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  } else {
+                    return Column(
+                      children: [
+                        // Pinned Live Preview at the Top
+                        Container(
+                          width: double.infinity,
+                          constraints: BoxConstraints(
+                            maxHeight: (constraints.maxHeight * 0.34).clamp(
+                              130.0,
+                              270.0,
+                            ),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12.0,
+                            vertical: 6.0,
+                          ),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHighest.withAlpha(80),
+                          child: Center(child: previewWidget),
+                        ),
                         tabNavigation,
                         _buildStepProgressHeader(lang),
                         Expanded(
                           child: SingleChildScrollView(
                             controller: _workspaceScrollController,
-                            padding: const EdgeInsets.all(16.0),
+                            padding: const EdgeInsets.all(14.0),
                             child: tabbedWorkspace,
                           ),
                         ),
                       ],
                     );
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 5, child: leftPane),
-                  Expanded(
-                    flex: 5,
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: previewWidget,
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            } else {
-              return Column(
-                children: [
-                  // Pinned Live Preview at the Top
-                  Container(
-                    width: double.infinity,
-                    constraints: BoxConstraints(
-                      maxHeight: (constraints.maxHeight * 0.34).clamp(
-                        130.0,
-                        270.0,
-                      ),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12.0,
-                      vertical: 6.0,
-                    ),
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest.withAlpha(80),
-                    child: Center(child: previewWidget),
-                  ),
-                  tabNavigation,
-                  _buildStepProgressHeader(lang),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      controller: _workspaceScrollController,
-                      padding: const EdgeInsets.all(14.0),
-                      child: tabbedWorkspace,
-                    ),
-                  ),
-                ],
-              );
-            }
-          },
+                  }
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );

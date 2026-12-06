@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -434,6 +434,7 @@ void main() {
       await tester.runAsync(() async {
         await tester.pumpWidget(
           MyApp(
+              initialTabIndex: 1,
             verseSearchOverride: (query, versionId, lang) async => const [
               BibleSearchResult(
                 bookName: 'John',
@@ -845,6 +846,40 @@ void main() {
       } finally {
         await tempDir.delete(recursive: true);
       }
+    },
+  );
+
+  test(
+    'isSystemManagedAncestorPath recognizes Android OS mountpoints without exempting app subdirectories',
+    () {
+      expect(isSystemManagedAncestorPath('/data/user/0'), isTrue);
+      expect(isSystemManagedAncestorPath('/data/user/10'), isTrue);
+      expect(isSystemManagedAncestorPath('/data/data'), isTrue);
+      expect(isSystemManagedAncestorPath('/sdcard'), isTrue);
+      expect(isSystemManagedAncestorPath('/storage/self/primary'), isTrue);
+      expect(isSystemManagedAncestorPath('/storage/emulated/0'), isTrue);
+
+      // App sandbox and user subdirectories must still be checked for symlinks.
+      expect(
+        isSystemManagedAncestorPath(
+          '/data/user/0/com.ronalds1979.inclusivebible',
+        ),
+        isFalse,
+      );
+      expect(
+        isSystemManagedAncestorPath(
+          '/data/user/0/com.ronalds1979.inclusivebible/cache',
+        ),
+        isFalse,
+      );
+      expect(
+        isSystemManagedAncestorPath(
+          '/data/user/0/com.ronalds1979.inclusivebible/cache/evil_link',
+        ),
+        isFalse,
+      );
+      expect(isSystemManagedAncestorPath('/sdcard/DCIM'), isFalse);
+      expect(isSystemManagedAncestorPath('/data/user/notanumber'), isFalse);
     },
   );
 }

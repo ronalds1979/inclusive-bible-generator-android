@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognizerIntent
+import android.util.Log
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -132,6 +133,7 @@ class MainActivity : FlutterActivity() {
                     val imagePath = call.argument<String>("imagePath")
                     val audioPath = call.argument<String>("audioPath")
                     val outputPath = call.argument<String>("outputPath")
+                    val captionText = call.argument<String>("captionText")
                     if (imagePath.isNullOrBlank() || audioPath.isNullOrBlank() || outputPath.isNullOrBlank()) {
                         result.error("invalid_args", "imagePath, audioPath, and outputPath are required.", null)
                         return@setMethodCallHandler
@@ -142,9 +144,11 @@ class MainActivity : FlutterActivity() {
                                 imagePath = imagePath,
                                 audioPath = audioPath,
                                 outputPath = outputPath,
+                                captionText = captionText,
                             )
                             mainHandler.post { result.success(muxedPath) }
                         } catch (e: Throwable) {
+                            Log.e("VerseVideoMuxer", "Failed to mux image and audio", e)
                             mainHandler.post {
                                 result.error(
                                     "mux_failed",

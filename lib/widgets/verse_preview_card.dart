@@ -16,10 +16,13 @@ enum VerseFontFamily {
   serif,
   condensed,
   cursive,
-  monospace;
+  monospace,
+  atkinsonHyperlegible;
 
   String get localeKey {
     switch (this) {
+      case VerseFontFamily.atkinsonHyperlegible:
+        return 'font_type_atkinson';
       case VerseFontFamily.sans:
         return 'font_type_sans';
       case VerseFontFamily.playfairDisplay:
@@ -41,6 +44,13 @@ enum VerseFontFamily {
 
   TextStyle baseStyle(TextStyle fallbackRoboto) {
     switch (this) {
+      case VerseFontFamily.atkinsonHyperlegible:
+        // Braille Institute's Atkinson Hyperlegible: distinct letterforms
+        // (b/d/p/q, I/l/1, O/0) designed for low vision and dyslexia.
+        return const TextStyle(
+          fontFamily: 'AtkinsonHyperlegible',
+          fontFamilyFallback: ['sans-serif'],
+        );
       case VerseFontFamily.sans:
         return fallbackRoboto;
       case VerseFontFamily.playfairDisplay:
