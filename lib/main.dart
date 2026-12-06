@@ -4011,9 +4011,11 @@ class _MyHomePageState extends State<MyHomePage> {
           }).toList(),
         ),
         const SizedBox(height: 12),
-        ValueListenableBuilder<VerseTextStyleOptions>(
-          valueListenable: _textStyleNotifier,
-          builder: (context, textStyle, _) {
+        // ⚡ Bolt: Scope each typography/readability control group to its own selected
+        // slice of _textStyleNotifier so 60Hz Line/Letter spacing drags and chip taps
+        // skip rebuilding unrelated chips, SegmentedButton, and sibling sliders.
+        Builder(
+          builder: (context) {
             final ThemeData theme = Theme.of(context);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -4060,27 +4062,33 @@ class _MyHomePageState extends State<MyHomePage> {
                                 ],
                               ),
                             ),
-                            if (!textStyle.isDefault)
-                              TextButton.icon(
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(0, 48),
-                                ),
-                                onPressed: () {
-                                  HapticFeedback.selectionClick();
-                                  _updateTextStyle(
-                                    const VerseTextStyleOptions(),
-                                  );
-                                },
-                                icon: const ExcludeSemantics(
-                                  child: Icon(Icons.restart_alt, size: 16),
-                                ),
-                                label: Text(
-                                  generator.getLocaleString(
-                                    lang,
-                                    "reset_style_btn",
+                            _ListenableSliceBuilder<VerseTextStyleOptions, bool>(
+                              listenable: _textStyleNotifier,
+                              selector: (s) => s.isDefault,
+                              builder: (context, isDefault) {
+                                if (isDefault) return const SizedBox.shrink();
+                                return TextButton.icon(
+                                  style: TextButton.styleFrom(
+                                    minimumSize: const Size(0, 48),
                                   ),
-                                ),
-                              ),
+                                  onPressed: () {
+                                    HapticFeedback.selectionClick();
+                                    _updateTextStyle(
+                                      const VerseTextStyleOptions(),
+                                    );
+                                  },
+                                  icon: const ExcludeSemantics(
+                                    child: Icon(Icons.restart_alt, size: 16),
+                                  ),
+                                  label: Text(
+                                    generator.getLocaleString(
+                                      lang,
+                                      "reset_style_btn",
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                           ],
                         ),
                         const SizedBox(height: 8),
@@ -4092,31 +4100,39 @@ class _MyHomePageState extends State<MyHomePage> {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: _stylePresets.map((entry) {
-                            final String label = generator.getLocaleString(
-                              lang,
-                              entry.key,
+                        _ListenableSliceBuilder<VerseTextStyleOptions, int>(
+                          listenable: _textStyleNotifier,
+                          selector: (s) => _stylePresets.indexWhere(
+                            (entry) => entry.value == s,
+                          ),
+                          builder: (context, activePresetIndex) {
+                            return Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (int i = 0; i < _stylePresets.length; i++)
+                                  ChoiceChip(
+                                    materialTapTargetSize:
+                                        MaterialTapTargetSize.padded,
+                                    label: Text(
+                                      generator.getLocaleString(
+                                        lang,
+                                        _stylePresets[i].key,
+                                      ),
+                                      style:
+                                          VersePreviewCard.resolveBaseTextStyle(
+                                            _stylePresets[i].value.fontFamily,
+                                          ),
+                                    ),
+                                    selected: activePresetIndex == i,
+                                    onSelected: (_) {
+                                      HapticFeedback.selectionClick();
+                                      _updateTextStyle(_stylePresets[i].value);
+                                    },
+                                  ),
+                              ],
                             );
-                            final VerseTextStyleOptions preset = entry.value;
-                            return ChoiceChip(
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.padded,
-                              label: Text(
-                                label,
-                                style: VersePreviewCard.resolveBaseTextStyle(
-                                  preset.fontFamily,
-                                ),
-                              ),
-                              selected: textStyle == preset,
-                              onSelected: (_) {
-                                HapticFeedback.selectionClick();
-                                _updateTextStyle(preset);
-                              },
-                            );
-                          }).toList(),
+                          },
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -4124,164 +4140,211 @@ class _MyHomePageState extends State<MyHomePage> {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: VerseFontFamily.values.map((family) {
-                            final String label = generator.getLocaleString(
-                              lang,
-                              family.localeKey,
-                            );
-                            final TextStyle previewStyle =
-                                VersePreviewCard.resolveBaseTextStyle(family);
-                            return ChoiceChip(
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.padded,
-                              label: Text(label, style: previewStyle),
-                              selected: textStyle.fontFamily == family,
-                              onSelected: (_) {
-                                HapticFeedback.selectionClick();
-                                _updateTextStyle(
-                                  textStyle.copyWith(fontFamily: family),
-                                );
-                              },
-                            );
-                          }).toList(),
-                        ),
-                        if (textStyle.fontFamily == VerseFontFamily.cursive)
-                          ValueListenableBuilder<TextEditingValue>(
-                            valueListenable: verseController,
-                            builder: (context, verseVal, _) {
-                              if (verseVal.text.trim().length <= 80) {
-                                return const SizedBox.shrink();
-                              }
-                              return Semantics(
-                                liveRegion: true,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 10.0),
-                                  child: Card(
-                                    margin: EdgeInsets.zero,
-                                    color: theme.colorScheme.tertiaryContainer,
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12.0,
-                                        vertical: 6.0,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          ExcludeSemantics(
-                                            child: Icon(
-                                              Icons.visibility_outlined,
-                                              size: 20,
-                                              color: theme
-                                                  .colorScheme
-                                                  .onTertiaryContainer,
-                                            ),
+                        _ListenableSliceBuilder<
+                          VerseTextStyleOptions,
+                          VerseFontFamily
+                        >(
+                          listenable: _textStyleNotifier,
+                          selector: (s) => s.fontFamily,
+                          builder: (context, selectedFamily) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: VerseFontFamily.values.map((
+                                    family,
+                                  ) {
+                                    final String label = generator
+                                        .getLocaleString(
+                                          lang,
+                                          family.localeKey,
+                                        );
+                                    final TextStyle previewStyle =
+                                        VersePreviewCard.resolveBaseTextStyle(
+                                          family,
+                                        );
+                                    return ChoiceChip(
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.padded,
+                                      label: Text(label, style: previewStyle),
+                                      selected: selectedFamily == family,
+                                      onSelected: (_) {
+                                        HapticFeedback.selectionClick();
+                                        _updateTextStyle(
+                                          _textStyleNotifier.value.copyWith(
+                                            fontFamily: family,
                                           ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Text(
-                                              generator.getLocaleString(
-                                                lang,
-                                                "script_legibility_tip",
-                                              ),
-                                              style: theme.textTheme.bodySmall
-                                                  ?.copyWith(
-                                                    color: theme
-                                                        .colorScheme
-                                                        .onTertiaryContainer,
-                                                  ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          TextButton(
-                                            style: TextButton.styleFrom(
-                                              minimumSize: const Size(0, 48),
-                                              foregroundColor: theme
-                                                  .colorScheme
-                                                  .onTertiaryContainer,
-                                            ),
-                                            onPressed: () {
-                                              HapticFeedback.selectionClick();
-                                              _updateTextStyle(
-                                                textStyle.copyWith(
-                                                  fontFamily:
-                                                      VerseFontFamily.lora,
-                                                ),
-                                              );
-                                            },
-                                            child: Text(
-                                              generator.getLocaleString(
-                                                lang,
-                                                "script_legibility_fix_btn",
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
+                                        );
+                                      },
+                                    );
+                                  }).toList(),
                                 ),
-                              );
-                            },
-                          ),
+                                if (selectedFamily == VerseFontFamily.cursive)
+                                  ValueListenableBuilder<TextEditingValue>(
+                                    valueListenable: verseController,
+                                    builder: (context, verseVal, _) {
+                                      if (verseVal.text.trim().length <= 80) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return Semantics(
+                                        liveRegion: true,
+                                        child: Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 10.0,
+                                          ),
+                                          child: Card(
+                                            margin: EdgeInsets.zero,
+                                            color: theme
+                                                .colorScheme
+                                                .tertiaryContainer,
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12.0,
+                                                    vertical: 6.0,
+                                                  ),
+                                              child: Row(
+                                                children: [
+                                                  ExcludeSemantics(
+                                                    child: Icon(
+                                                      Icons.visibility_outlined,
+                                                      size: 20,
+                                                      color: theme
+                                                          .colorScheme
+                                                          .onTertiaryContainer,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: Text(
+                                                      generator.getLocaleString(
+                                                        lang,
+                                                        "script_legibility_tip",
+                                                      ),
+                                                      style: theme
+                                                          .textTheme
+                                                          .bodySmall
+                                                          ?.copyWith(
+                                                            color: theme
+                                                                .colorScheme
+                                                                .onTertiaryContainer,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  TextButton(
+                                                    style: TextButton.styleFrom(
+                                                      minimumSize: const Size(
+                                                        0,
+                                                        48,
+                                                      ),
+                                                      foregroundColor: theme
+                                                          .colorScheme
+                                                          .onTertiaryContainer,
+                                                    ),
+                                                    onPressed: () {
+                                                      HapticFeedback.selectionClick();
+                                                      _updateTextStyle(
+                                                        _textStyleNotifier.value
+                                                            .copyWith(
+                                                              fontFamily:
+                                                                  VerseFontFamily
+                                                                      .lora,
+                                                            ),
+                                                      );
+                                                    },
+                                                    child: Text(
+                                                      generator.getLocaleString(
+                                                        lang,
+                                                        "script_legibility_fix_btn",
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
                         const SizedBox(height: 12),
                         Text(
                           generator.getLocaleString(lang, "font_format_label"),
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            FilterChip(
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.padded,
-                              avatar: const ExcludeSemantics(
-                                child: Icon(Icons.format_bold, size: 18),
-                              ),
-                              label: Text(
-                                generator.getLocaleString(
-                                  lang,
-                                  "font_bold_label",
+                        _ListenableSliceBuilder<
+                          VerseTextStyleOptions,
+                          (bool, bool)
+                        >(
+                          listenable: _textStyleNotifier,
+                          selector: (s) => (s.isBold, s.isItalic),
+                          builder: (context, formatFlags) {
+                            final (isBold, isItalic) = formatFlags;
+                            return Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                FilterChip(
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.padded,
+                                  avatar: const ExcludeSemantics(
+                                    child: Icon(Icons.format_bold, size: 18),
+                                  ),
+                                  label: Text(
+                                    generator.getLocaleString(
+                                      lang,
+                                      "font_bold_label",
+                                    ),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  selected: isBold,
+                                  onSelected: (selected) {
+                                    HapticFeedback.selectionClick();
+                                    _updateTextStyle(
+                                      _textStyleNotifier.value.copyWith(
+                                        isBold: selected,
+                                      ),
+                                    );
+                                  },
                                 ),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
+                                FilterChip(
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.padded,
+                                  avatar: const ExcludeSemantics(
+                                    child: Icon(Icons.format_italic, size: 18),
+                                  ),
+                                  label: Text(
+                                    generator.getLocaleString(
+                                      lang,
+                                      "font_italic_label",
+                                    ),
+                                    style: const TextStyle(
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                                  ),
+                                  selected: isItalic,
+                                  onSelected: (selected) {
+                                    HapticFeedback.selectionClick();
+                                    _updateTextStyle(
+                                      _textStyleNotifier.value.copyWith(
+                                        isItalic: selected,
+                                      ),
+                                    );
+                                  },
                                 ),
-                              ),
-                              selected: textStyle.isBold,
-                              onSelected: (selected) {
-                                HapticFeedback.selectionClick();
-                                _updateTextStyle(
-                                  textStyle.copyWith(isBold: selected),
-                                );
-                              },
-                            ),
-                            FilterChip(
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.padded,
-                              avatar: const ExcludeSemantics(
-                                child: Icon(Icons.format_italic, size: 18),
-                              ),
-                              label: Text(
-                                generator.getLocaleString(
-                                  lang,
-                                  "font_italic_label",
-                                ),
-                                style: const TextStyle(
-                                  fontStyle: FontStyle.italic,
-                                ),
-                              ),
-                              selected: textStyle.isItalic,
-                              onSelected: (selected) {
-                                HapticFeedback.selectionClick();
-                                _updateTextStyle(
-                                  textStyle.copyWith(isItalic: selected),
-                                );
-                              },
-                            ),
-                          ],
+                              ],
+                            );
+                          },
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -4289,144 +4352,155 @@ class _MyHomePageState extends State<MyHomePage> {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
-                        Semantics(
-                          label: generator.getLocaleString(
-                            lang,
-                            "text_align_label",
-                          ),
-                          child: MediaQuery.textScalerOf(context).scale(14) > 20
-                              ? Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: [
-                                    for (final entry in const [
-                                      (
-                                        TextAlign.left,
-                                        "align_left",
-                                        Icons.format_align_left,
-                                      ),
-                                      (
-                                        TextAlign.center,
-                                        "align_center",
-                                        Icons.format_align_center,
-                                      ),
-                                      (
-                                        TextAlign.right,
-                                        "align_right",
-                                        Icons.format_align_right,
-                                      ),
-                                    ])
-                                      ChoiceChip(
-                                        materialTapTargetSize:
-                                            MaterialTapTargetSize.padded,
-                                        avatar: ExcludeSemantics(
-                                          child: Icon(entry.$3, size: 18),
-                                        ),
-                                        label: Text(
-                                          generator.getLocaleString(
-                                            lang,
-                                            entry.$2,
+                        _ListenableSliceBuilder<
+                          VerseTextStyleOptions,
+                          TextAlign
+                        >(
+                          listenable: _textStyleNotifier,
+                          selector: (s) => s.textAlign,
+                          builder: (context, selectedAlign) {
+                            return Semantics(
+                              label: generator.getLocaleString(
+                                lang,
+                                "text_align_label",
+                              ),
+                              child: MediaQuery.textScalerOf(context).scale(14) > 20
+                                  ? Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      children: [
+                                        for (final entry in const [
+                                          (
+                                            TextAlign.left,
+                                            "align_left",
+                                            Icons.format_align_left,
+                                          ),
+                                          (
+                                            TextAlign.center,
+                                            "align_center",
+                                            Icons.format_align_center,
+                                          ),
+                                          (
+                                            TextAlign.right,
+                                            "align_right",
+                                            Icons.format_align_right,
+                                          ),
+                                        ])
+                                          ChoiceChip(
+                                            materialTapTargetSize:
+                                                MaterialTapTargetSize.padded,
+                                            avatar: ExcludeSemantics(
+                                              child: Icon(entry.$3, size: 18),
+                                            ),
+                                            label: Text(
+                                              generator.getLocaleString(
+                                                lang,
+                                                entry.$2,
+                                              ),
+                                            ),
+                                            selected: selectedAlign == entry.$1,
+                                            onSelected: (_) {
+                                              HapticFeedback.selectionClick();
+                                              _updateTextStyle(
+                                                _textStyleNotifier.value
+                                                    .copyWith(
+                                                      textAlign: entry.$1,
+                                                    ),
+                                              );
+                                            },
+                                          ),
+                                      ],
+                                    )
+                                  : SizedBox(
+                                      width: double.infinity,
+                                      child: SegmentedButton<TextAlign>(
+                                        style: const ButtonStyle(
+                                          minimumSize: WidgetStatePropertyAll(
+                                            Size(0, 48),
                                           ),
                                         ),
-                                        selected:
-                                            textStyle.textAlign == entry.$1,
-                                        onSelected: (_) {
-                                          HapticFeedback.selectionClick();
-                                          _updateTextStyle(
-                                            textStyle.copyWith(
-                                              textAlign: entry.$1,
+                                        segments: [
+                                          ButtonSegment<TextAlign>(
+                                            value: TextAlign.left,
+                                            tooltip: generator.getLocaleString(
+                                              lang,
+                                              "align_left",
                                             ),
-                                          );
-                                        },
-                                      ),
-                                  ],
-                                )
-                              : SizedBox(
-                                  width: double.infinity,
-                                  child: SegmentedButton<TextAlign>(
-                                    style: const ButtonStyle(
-                                      minimumSize: WidgetStatePropertyAll(
-                                        Size(0, 48),
+                                            icon: const ExcludeSemantics(
+                                              child: Icon(
+                                                Icons.format_align_left,
+                                                size: 18,
+                                              ),
+                                            ),
+                                            label: Text(
+                                              generator.getLocaleString(
+                                                lang,
+                                                "align_left",
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          ButtonSegment<TextAlign>(
+                                            value: TextAlign.center,
+                                            tooltip: generator.getLocaleString(
+                                              lang,
+                                              "align_center",
+                                            ),
+                                            icon: const ExcludeSemantics(
+                                              child: Icon(
+                                                Icons.format_align_center,
+                                                size: 18,
+                                              ),
+                                            ),
+                                            label: Text(
+                                              generator.getLocaleString(
+                                                lang,
+                                                "align_center",
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          ButtonSegment<TextAlign>(
+                                            value: TextAlign.right,
+                                            tooltip: generator.getLocaleString(
+                                              lang,
+                                              "align_right",
+                                            ),
+                                            icon: const ExcludeSemantics(
+                                              child: Icon(
+                                                Icons.format_align_right,
+                                                size: 18,
+                                              ),
+                                            ),
+                                            label: Text(
+                                              generator.getLocaleString(
+                                                lang,
+                                                "align_right",
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                        selected: {selectedAlign},
+                                        onSelectionChanged:
+                                            (Set<TextAlign> selection) {
+                                              if (selection.isEmpty) return;
+                                              HapticFeedback.selectionClick();
+                                              _updateTextStyle(
+                                                _textStyleNotifier.value
+                                                    .copyWith(
+                                                      textAlign:
+                                                          selection.first,
+                                                    ),
+                                              );
+                                            },
                                       ),
                                     ),
-                                    segments: [
-                                      ButtonSegment<TextAlign>(
-                                        value: TextAlign.left,
-                                        tooltip: generator.getLocaleString(
-                                          lang,
-                                          "align_left",
-                                        ),
-                                        icon: const ExcludeSemantics(
-                                          child: Icon(
-                                            Icons.format_align_left,
-                                            size: 18,
-                                          ),
-                                        ),
-                                        label: Text(
-                                          generator.getLocaleString(
-                                            lang,
-                                            "align_left",
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      ButtonSegment<TextAlign>(
-                                        value: TextAlign.center,
-                                        tooltip: generator.getLocaleString(
-                                          lang,
-                                          "align_center",
-                                        ),
-                                        icon: const ExcludeSemantics(
-                                          child: Icon(
-                                            Icons.format_align_center,
-                                            size: 18,
-                                          ),
-                                        ),
-                                        label: Text(
-                                          generator.getLocaleString(
-                                            lang,
-                                            "align_center",
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      ButtonSegment<TextAlign>(
-                                        value: TextAlign.right,
-                                        tooltip: generator.getLocaleString(
-                                          lang,
-                                          "align_right",
-                                        ),
-                                        icon: const ExcludeSemantics(
-                                          child: Icon(
-                                            Icons.format_align_right,
-                                            size: 18,
-                                          ),
-                                        ),
-                                        label: Text(
-                                          generator.getLocaleString(
-                                            lang,
-                                            "align_right",
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ],
-                                    selected: {textStyle.textAlign},
-                                    onSelectionChanged:
-                                        (Set<TextAlign> selection) {
-                                          if (selection.isEmpty) return;
-                                          HapticFeedback.selectionClick();
-                                          _updateTextStyle(
-                                            textStyle.copyWith(
-                                              textAlign: selection.first,
-                                            ),
-                                          );
-                                        },
-                                  ),
-                                ),
+                            );
+                          },
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -4434,27 +4508,38 @@ class _MyHomePageState extends State<MyHomePage> {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: VerseCardAccent.values.map((accent) {
-                            final String label = generator.getLocaleString(
-                              lang,
-                              accent.localeKey,
-                            );
-                            return ChoiceChip(
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.padded,
-                              label: Text(label),
-                              selected: textStyle.accent == accent,
-                              onSelected: (_) {
-                                HapticFeedback.selectionClick();
-                                _updateTextStyle(
-                                  textStyle.copyWith(accent: accent),
+                        _ListenableSliceBuilder<
+                          VerseTextStyleOptions,
+                          VerseCardAccent
+                        >(
+                          listenable: _textStyleNotifier,
+                          selector: (s) => s.accent,
+                          builder: (context, selectedAccent) {
+                            return Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: VerseCardAccent.values.map((accent) {
+                                final String label = generator.getLocaleString(
+                                  lang,
+                                  accent.localeKey,
                                 );
-                              },
+                                return ChoiceChip(
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.padded,
+                                  label: Text(label),
+                                  selected: selectedAccent == accent,
+                                  onSelected: (_) {
+                                    HapticFeedback.selectionClick();
+                                    _updateTextStyle(
+                                      _textStyleNotifier.value.copyWith(
+                                        accent: accent,
+                                      ),
+                                    );
+                                  },
+                                );
+                              }).toList(),
                             );
-                          }).toList(),
+                          },
                         ),
                       ],
                     ),
@@ -4500,27 +4585,38 @@ class _MyHomePageState extends State<MyHomePage> {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: VerseTextShadow.values.map((shadow) {
-                            final String label = generator.getLocaleString(
-                              lang,
-                              shadow.localeKey,
-                            );
-                            return ChoiceChip(
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.padded,
-                              label: Text(label),
-                              selected: textStyle.shadow == shadow,
-                              onSelected: (_) {
-                                HapticFeedback.selectionClick();
-                                _updateTextStyle(
-                                  textStyle.copyWith(shadow: shadow),
+                        _ListenableSliceBuilder<
+                          VerseTextStyleOptions,
+                          VerseTextShadow
+                        >(
+                          listenable: _textStyleNotifier,
+                          selector: (s) => s.shadow,
+                          builder: (context, selectedShadow) {
+                            return Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: VerseTextShadow.values.map((shadow) {
+                                final String label = generator.getLocaleString(
+                                  lang,
+                                  shadow.localeKey,
                                 );
-                              },
+                                return ChoiceChip(
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.padded,
+                                  label: Text(label),
+                                  selected: selectedShadow == shadow,
+                                  onSelected: (_) {
+                                    HapticFeedback.selectionClick();
+                                    _updateTextStyle(
+                                      _textStyleNotifier.value.copyWith(
+                                        shadow: shadow,
+                                      ),
+                                    );
+                                  },
+                                );
+                              }).toList(),
                             );
-                          }).toList(),
+                          },
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -4531,259 +4627,308 @@ class _MyHomePageState extends State<MyHomePage> {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: VerseTextBackdrop.values.map((backdrop) {
-                            final String label = generator.getLocaleString(
-                              lang,
-                              backdrop.localeKey,
-                            );
-                            return ChoiceChip(
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.padded,
-                              label: Text(label),
-                              selected: textStyle.backdrop == backdrop,
-                              onSelected: (_) {
-                                HapticFeedback.selectionClick();
-                                _updateTextStyle(
-                                  textStyle.copyWith(backdrop: backdrop),
+                        _ListenableSliceBuilder<
+                          VerseTextStyleOptions,
+                          VerseTextBackdrop
+                        >(
+                          listenable: _textStyleNotifier,
+                          selector: (s) => s.backdrop,
+                          builder: (context, selectedBackdrop) {
+                            return Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: VerseTextBackdrop.values.map((
+                                backdrop,
+                              ) {
+                                final String label = generator.getLocaleString(
+                                  lang,
+                                  backdrop.localeKey,
                                 );
-                              },
+                                return ChoiceChip(
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.padded,
+                                  label: Text(label),
+                                  selected: selectedBackdrop == backdrop,
+                                  onSelected: (_) {
+                                    HapticFeedback.selectionClick();
+                                    _updateTextStyle(
+                                      _textStyleNotifier.value.copyWith(
+                                        backdrop: backdrop,
+                                      ),
+                                    );
+                                  },
+                                );
+                              }).toList(),
                             );
-                          }).toList(),
+                          },
                         ),
                         const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                "${generator.getLocaleString(lang, "line_spacing_label")}: ${textStyle.lineHeight.toStringAsFixed(2)}x",
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            if ((textStyle.lineHeight -
-                                        VerseTextStyleOptions
-                                            .defaultLineHeight)
-                                    .abs() >
-                                0.01)
-                              TextButton.icon(
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(0, 48),
-                                ),
-                                onPressed: () {
-                                  HapticFeedback.selectionClick();
-                                  _updateTextStyle(
-                                    textStyle.copyWith(
-                                      lineHeight: VerseTextStyleOptions
-                                          .defaultLineHeight,
-                                    ),
-                                  );
-                                },
-                                icon: const ExcludeSemantics(
-                                  child: Icon(Icons.restart_alt, size: 16),
-                                ),
-                                label: Text(
-                                  generator.getLocaleString(
-                                    lang,
-                                    "reset_line_spacing_btn",
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        Row(
-                          children: [
-                            IconButton(
-                              constraints: const BoxConstraints(
-                                minWidth: 48,
-                                minHeight: 48,
-                              ),
-                              tooltip: generator.getLocaleString(
-                                lang,
-                                "decrease_line_spacing_tooltip",
-                              ),
-                              onPressed: textStyle.lineHeight > 1.01
-                                  ? () {
-                                      HapticFeedback.selectionClick();
-                                      final double next = double.parse(
-                                        (textStyle.lineHeight - 0.05)
-                                            .clamp(1.0, 2.0)
-                                            .toStringAsFixed(2),
-                                      );
-                                      _updateTextStyle(
-                                        textStyle.copyWith(lineHeight: next),
-                                      );
-                                    }
-                                  : null,
-                              icon: const Icon(Icons.remove),
-                            ),
-                            Expanded(
-                              child: Slider(
-                                value: textStyle.lineHeight,
-                                min: 1.0,
-                                max: 2.0,
-                                divisions: 20,
-                                label:
-                                    "${textStyle.lineHeight.toStringAsFixed(2)}x",
-                                semanticFormatterCallback: (v) =>
-                                    "${generator.getLocaleString(lang, "line_spacing_label")}: ${v.toStringAsFixed(2)}x",
-                                onChanged: (v) {
-                                  _updateTextStyle(
-                                    textStyle.copyWith(
-                                      lineHeight: double.parse(
-                                        v.toStringAsFixed(2),
+                        _ListenableSliceBuilder<VerseTextStyleOptions, double>(
+                          listenable: _textStyleNotifier,
+                          selector: (s) => s.lineHeight,
+                          builder: (context, lineHeight) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        "${generator.getLocaleString(lang, "line_spacing_label")}: ${lineHeight.toStringAsFixed(2)}x",
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                     ),
-                                  );
-                                },
-                              ),
-                            ),
-                            IconButton(
-                              constraints: const BoxConstraints(
-                                minWidth: 48,
-                                minHeight: 48,
-                              ),
-                              tooltip: generator.getLocaleString(
-                                lang,
-                                "increase_line_spacing_tooltip",
-                              ),
-                              onPressed: textStyle.lineHeight < 1.99
-                                  ? () {
-                                      HapticFeedback.selectionClick();
-                                      final double next = double.parse(
-                                        (textStyle.lineHeight + 0.05)
-                                            .clamp(1.0, 2.0)
-                                            .toStringAsFixed(2),
-                                      );
-                                      _updateTextStyle(
-                                        textStyle.copyWith(lineHeight: next),
-                                      );
-                                    }
-                                  : null,
-                              icon: const Icon(Icons.add),
-                            ),
-                          ],
+                                    if ((lineHeight -
+                                                VerseTextStyleOptions
+                                                    .defaultLineHeight)
+                                            .abs() >
+                                        0.01)
+                                      TextButton.icon(
+                                        style: TextButton.styleFrom(
+                                          minimumSize: const Size(0, 48),
+                                        ),
+                                        onPressed: () {
+                                          HapticFeedback.selectionClick();
+                                          _updateTextStyle(
+                                            _textStyleNotifier.value.copyWith(
+                                              lineHeight: VerseTextStyleOptions
+                                                  .defaultLineHeight,
+                                            ),
+                                          );
+                                        },
+                                        icon: const ExcludeSemantics(
+                                          child: Icon(
+                                            Icons.restart_alt,
+                                            size: 16,
+                                          ),
+                                        ),
+                                        label: Text(
+                                          generator.getLocaleString(
+                                            lang,
+                                            "reset_line_spacing_btn",
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                Row(
+                                  children: [
+                                    IconButton(
+                                      constraints: const BoxConstraints(
+                                        minWidth: 48,
+                                        minHeight: 48,
+                                      ),
+                                      tooltip: generator.getLocaleString(
+                                        lang,
+                                        "decrease_line_spacing_tooltip",
+                                      ),
+                                      onPressed: lineHeight > 1.01
+                                          ? () {
+                                              HapticFeedback.selectionClick();
+                                              final double next = double.parse(
+                                                (lineHeight - 0.05)
+                                                    .clamp(1.0, 2.0)
+                                                    .toStringAsFixed(2),
+                                              );
+                                              _updateTextStyle(
+                                                _textStyleNotifier.value
+                                                    .copyWith(lineHeight: next),
+                                              );
+                                            }
+                                          : null,
+                                      icon: const Icon(Icons.remove),
+                                    ),
+                                    Expanded(
+                                      child: Slider(
+                                        value: lineHeight,
+                                        min: 1.0,
+                                        max: 2.0,
+                                        divisions: 20,
+                                        label:
+                                            "${lineHeight.toStringAsFixed(2)}x",
+                                        semanticFormatterCallback: (v) =>
+                                            "${generator.getLocaleString(lang, "line_spacing_label")}: ${v.toStringAsFixed(2)}x",
+                                        onChanged: (v) {
+                                          _updateTextStyle(
+                                            _textStyleNotifier.value.copyWith(
+                                              lineHeight: double.parse(
+                                                v.toStringAsFixed(2),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                    IconButton(
+                                      constraints: const BoxConstraints(
+                                        minWidth: 48,
+                                        minHeight: 48,
+                                      ),
+                                      tooltip: generator.getLocaleString(
+                                        lang,
+                                        "increase_line_spacing_tooltip",
+                                      ),
+                                      onPressed: lineHeight < 1.99
+                                          ? () {
+                                              HapticFeedback.selectionClick();
+                                              final double next = double.parse(
+                                                (lineHeight + 0.05)
+                                                    .clamp(1.0, 2.0)
+                                                    .toStringAsFixed(2),
+                                              );
+                                              _updateTextStyle(
+                                                _textStyleNotifier.value
+                                                    .copyWith(lineHeight: next),
+                                              );
+                                            }
+                                          : null,
+                                      icon: const Icon(Icons.add),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            );
+                          },
                         ),
                         const SizedBox(height: 8),
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            Text(
-                              "${generator.getLocaleString(lang, "letter_spacing_label")}: ${textStyle.letterSpacing.toStringAsFixed(1)}",
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            if ((textStyle.letterSpacing -
-                                        VerseTextStyleOptions
-                                            .defaultLetterSpacing)
-                                    .abs() >
-                                0.05)
-                              TextButton.icon(
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(0, 48),
-                                ),
-                                onPressed: () {
-                                  HapticFeedback.selectionClick();
-                                  _updateTextStyle(
-                                    textStyle.copyWith(
-                                      letterSpacing: VerseTextStyleOptions
-                                          .defaultLetterSpacing,
-                                    ),
-                                  );
-                                },
-                                icon: const ExcludeSemantics(
-                                  child: Icon(Icons.restart_alt, size: 16),
-                                ),
-                                label: Text(
-                                  generator.getLocaleString(
-                                    lang,
-                                    "reset_letter_spacing_btn",
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        Row(
-                          children: [
-                            IconButton(
-                              constraints: const BoxConstraints(
-                                minWidth: 48,
-                                minHeight: 48,
-                              ),
-                              tooltip: generator.getLocaleString(
-                                lang,
-                                "decrease_letter_spacing_tooltip",
-                              ),
-                              onPressed: textStyle.letterSpacing > 0.05
-                                  ? () {
-                                      HapticFeedback.selectionClick();
-                                      final double next = double.parse(
-                                        (textStyle.letterSpacing - 0.1)
-                                            .clamp(0.0, 2.0)
-                                            .toStringAsFixed(2),
-                                      );
-                                      _updateTextStyle(
-                                        textStyle.copyWith(letterSpacing: next),
-                                      );
-                                    }
-                                  : null,
-                              icon: const Icon(Icons.remove),
-                            ),
-                            Expanded(
-                              child: Slider(
-                                value: textStyle.letterSpacing.clamp(0.0, 2.0),
-                                min: 0.0,
-                                max: 2.0,
-                                divisions: 20,
-                                label: textStyle.letterSpacing.toStringAsFixed(
-                                  1,
-                                ),
-                                semanticFormatterCallback: (v) =>
-                                    "${generator.getLocaleString(lang, "letter_spacing_label")}: ${v.toStringAsFixed(1)}",
-                                onChanged: (v) {
-                                  _updateTextStyle(
-                                    textStyle.copyWith(
-                                      letterSpacing: double.parse(
-                                        v.toStringAsFixed(2),
+                        _ListenableSliceBuilder<VerseTextStyleOptions, double>(
+                          listenable: _textStyleNotifier,
+                          selector: (s) => s.letterSpacing,
+                          builder: (context, letterSpacing) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  children: [
+                                    Text(
+                                      "${generator.getLocaleString(lang, "letter_spacing_label")}: ${letterSpacing.toStringAsFixed(1)}",
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                  );
-                                },
-                              ),
-                            ),
-                            IconButton(
-                              constraints: const BoxConstraints(
-                                minWidth: 48,
-                                minHeight: 48,
-                              ),
-                              tooltip: generator.getLocaleString(
-                                lang,
-                                "increase_letter_spacing_tooltip",
-                              ),
-                              onPressed: textStyle.letterSpacing < 1.95
-                                  ? () {
-                                      HapticFeedback.selectionClick();
-                                      final double next = double.parse(
-                                        (textStyle.letterSpacing + 0.1)
-                                            .clamp(0.0, 2.0)
-                                            .toStringAsFixed(2),
-                                      );
-                                      _updateTextStyle(
-                                        textStyle.copyWith(letterSpacing: next),
-                                      );
-                                    }
-                                  : null,
-                              icon: const Icon(Icons.add),
-                            ),
-                          ],
+                                    if ((letterSpacing -
+                                                VerseTextStyleOptions
+                                                    .defaultLetterSpacing)
+                                            .abs() >
+                                        0.05)
+                                      TextButton.icon(
+                                        style: TextButton.styleFrom(
+                                          minimumSize: const Size(0, 48),
+                                        ),
+                                        onPressed: () {
+                                          HapticFeedback.selectionClick();
+                                          _updateTextStyle(
+                                            _textStyleNotifier.value.copyWith(
+                                              letterSpacing:
+                                                  VerseTextStyleOptions
+                                                      .defaultLetterSpacing,
+                                            ),
+                                          );
+                                        },
+                                        icon: const ExcludeSemantics(
+                                          child: Icon(
+                                            Icons.restart_alt,
+                                            size: 16,
+                                          ),
+                                        ),
+                                        label: Text(
+                                          generator.getLocaleString(
+                                            lang,
+                                            "reset_letter_spacing_btn",
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                Row(
+                                  children: [
+                                    IconButton(
+                                      constraints: const BoxConstraints(
+                                        minWidth: 48,
+                                        minHeight: 48,
+                                      ),
+                                      tooltip: generator.getLocaleString(
+                                        lang,
+                                        "decrease_letter_spacing_tooltip",
+                                      ),
+                                      onPressed: letterSpacing > 0.05
+                                          ? () {
+                                              HapticFeedback.selectionClick();
+                                              final double next = double.parse(
+                                                (letterSpacing - 0.1)
+                                                    .clamp(0.0, 2.0)
+                                                    .toStringAsFixed(2),
+                                              );
+                                              _updateTextStyle(
+                                                _textStyleNotifier.value
+                                                    .copyWith(
+                                                      letterSpacing: next,
+                                                    ),
+                                              );
+                                            }
+                                          : null,
+                                      icon: const Icon(Icons.remove),
+                                    ),
+                                    Expanded(
+                                      child: Slider(
+                                        value: letterSpacing.clamp(0.0, 2.0),
+                                        min: 0.0,
+                                        max: 2.0,
+                                        divisions: 20,
+                                        label: letterSpacing.toStringAsFixed(1),
+                                        semanticFormatterCallback: (v) =>
+                                            "${generator.getLocaleString(lang, "letter_spacing_label")}: ${v.toStringAsFixed(1)}",
+                                        onChanged: (v) {
+                                          _updateTextStyle(
+                                            _textStyleNotifier.value.copyWith(
+                                              letterSpacing: double.parse(
+                                                v.toStringAsFixed(2),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                    IconButton(
+                                      constraints: const BoxConstraints(
+                                        minWidth: 48,
+                                        minHeight: 48,
+                                      ),
+                                      tooltip: generator.getLocaleString(
+                                        lang,
+                                        "increase_letter_spacing_tooltip",
+                                      ),
+                                      onPressed: letterSpacing < 1.95
+                                          ? () {
+                                              HapticFeedback.selectionClick();
+                                              final double next = double.parse(
+                                                (letterSpacing + 0.1)
+                                                    .clamp(0.0, 2.0)
+                                                    .toStringAsFixed(2),
+                                              );
+                                              _updateTextStyle(
+                                                _textStyleNotifier.value
+                                                    .copyWith(
+                                                      letterSpacing: next,
+                                                    ),
+                                              );
+                                            }
+                                          : null,
+                                      icon: const Icon(Icons.add),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -6589,4 +6734,62 @@ class _MyHomePageState extends State<MyHomePage> {
       ),
     );
   }
+}
+
+/// Rebuilds its subtree only when [selector] produces a distinct value from
+/// [listenable], isolating high-frequency ValueNotifier updates to affected controls.
+class _ListenableSliceBuilder<S, T> extends StatefulWidget {
+  final ValueListenable<S> listenable;
+  final T Function(S value) selector;
+  final Widget Function(BuildContext context, T slice) builder;
+
+  const _ListenableSliceBuilder({
+    required this.listenable,
+    required this.selector,
+    required this.builder,
+  });
+
+  @override
+  State<_ListenableSliceBuilder<S, T>> createState() =>
+      _ListenableSliceBuilderState<S, T>();
+}
+
+class _ListenableSliceBuilderState<S, T>
+    extends State<_ListenableSliceBuilder<S, T>> {
+  late T _slice;
+
+  @override
+  void initState() {
+    super.initState();
+    _slice = widget.selector(widget.listenable.value);
+    widget.listenable.addListener(_onValueChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ListenableSliceBuilder<S, T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.listenable != widget.listenable) {
+      oldWidget.listenable.removeListener(_onValueChanged);
+      widget.listenable.addListener(_onValueChanged);
+    }
+    _slice = widget.selector(widget.listenable.value);
+  }
+
+  @override
+  void dispose() {
+    widget.listenable.removeListener(_onValueChanged);
+    super.dispose();
+  }
+
+  void _onValueChanged() {
+    final T next = widget.selector(widget.listenable.value);
+    if (next != _slice) {
+      setState(() {
+        _slice = next;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _slice);
 }
