@@ -79,8 +79,13 @@ void main() {
         findsWidgets,
       );
 
-      // 3. Step 3: Visible named color chips + Suggest Safe Color button
+      // 3. Step 3: Expand Text Color category -> visible named color chips + Suggest Safe Color button
       await tester.tap(find.text('Style'));
+      await tester.pumpAndSettle();
+
+      final textColorTile = find.text('Text Color');
+      await tester.ensureVisible(textColorTile);
+      await tester.tap(textColorTile);
       await tester.pumpAndSettle();
 
       final deepNavyChip = find.text('Deep Navy');

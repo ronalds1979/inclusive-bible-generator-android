@@ -176,6 +176,25 @@ void main() {
       await tester.tap(find.text('Style'));
       await tester.pumpAndSettle();
 
+      // Verify categories are tucked/collapsed by default and expand on tap
+      expect(find.byKey(const Key('style_category_aspect_ratio')), findsOneWidget);
+      expect(find.textContaining('9:16'), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('style_category_aspect_ratio')));
+      await tester.tap(find.byKey(const Key('style_category_aspect_ratio')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('9:16'), findsOneWidget);
+
+      // Expand Typography -> Font Style
+      final typographyTile = find.text('Typography');
+      await tester.ensureVisible(typographyTile);
+      await tester.tap(typographyTile);
+      await tester.pumpAndSettle();
+
+      final fontStyleTile = find.byKey(const Key('style_category_font_style'));
+      await tester.ensureVisible(fontStyleTile);
+      await tester.tap(fontStyleTile);
+      await tester.pumpAndSettle();
+
       final italicChip = find.text('Italic');
       await tester.ensureVisible(italicChip);
       await tester.tap(italicChip);
@@ -191,19 +210,37 @@ void main() {
       await tester.tap(rightAlign);
       await tester.pumpAndSettle();
 
-      final strongShadow = find.text('Strong');
-      await tester.ensureVisible(strongShadow);
-      await tester.tap(strongShadow);
-      await tester.pumpAndSettle();
-
-      final frostedChip = find.text('Frosted Card');
-      await tester.ensureVisible(frostedChip);
-      await tester.tap(frostedChip);
+      // Expand Font Type
+      final fontTypeTile = find.byKey(const Key('style_category_font_type'));
+      await tester.ensureVisible(fontTypeTile);
+      await tester.tap(fontTypeTile);
       await tester.pumpAndSettle();
 
       final loraChip = find.text('Lora');
       await tester.ensureVisible(loraChip);
       await tester.tap(loraChip);
+      await tester.pumpAndSettle();
+
+      // Expand Text Shadow
+      final shadowTile = find.byKey(const Key('style_category_text_shadow'));
+      await tester.ensureVisible(shadowTile);
+      await tester.tap(shadowTile);
+      await tester.pumpAndSettle();
+
+      final strongShadow = find.text('Strong');
+      await tester.ensureVisible(strongShadow);
+      await tester.tap(strongShadow);
+      await tester.pumpAndSettle();
+
+      // Expand Text Backdrop
+      final backdropTile = find.byKey(const Key('style_category_text_backdrop'));
+      await tester.ensureVisible(backdropTile);
+      await tester.tap(backdropTile);
+      await tester.pumpAndSettle();
+
+      final frostedChip = find.text('Frosted Card');
+      await tester.ensureVisible(frostedChip);
+      await tester.tap(frostedChip);
       await tester.pumpAndSettle();
 
       final Text previewVerse = tester.widget<Text>(
@@ -245,6 +282,11 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Style'));
+      await tester.pumpAndSettle();
+
+      final typographyTile = find.text('Typography');
+      await tester.ensureVisible(typographyTile);
+      await tester.tap(typographyTile);
       await tester.pumpAndSettle();
 
       final presetChip = find.text('Classic Editorial');
@@ -300,7 +342,15 @@ void main() {
       expect(find.text('Typography'), findsOneWidget);
       expect(find.text('Readability & Contrast'), findsOneWidget);
 
-      // Select Lora font on long verse
+      // Expand Typography -> Font Type, then select Lora font on long verse
+      await tester.ensureVisible(find.text('Typography'));
+      await tester.tap(find.text('Typography'));
+      await tester.pumpAndSettle();
+      final fontTypeTile = find.byKey(const Key('style_category_font_type'));
+      await tester.ensureVisible(fontTypeTile);
+      await tester.tap(fontTypeTile);
+      await tester.pumpAndSettle();
+
       final loraChip = find.text('Lora');
       await tester.ensureVisible(loraChip);
       await tester.tap(loraChip);
@@ -372,8 +422,13 @@ void main() {
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
 
-      // Navigate to Style tab and select Dyslexia-Friendly preset
+      // Navigate to Style tab, expand Typography, and select Dyslexia-Friendly preset
       await tester.tap(find.text('Style'));
+      await tester.pumpAndSettle();
+
+      final typographyTile = find.text('Typography');
+      await tester.ensureVisible(typographyTile);
+      await tester.tap(typographyTile);
       await tester.pumpAndSettle();
 
       final dyslexiaChip = find.text('Dyslexia-Friendly');

@@ -111,8 +111,19 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
-        // Navigate across Style tab where alignment wraps into ChoiceChips at 200%
+        // Navigate across Style tab and expand Typography -> Font Style where alignment wraps into ChoiceChips at 200%
         await tester.tap(find.text('Style'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final Finder typographyTile = find.text('Typography');
+        await tester.ensureVisible(typographyTile);
+        await tester.tap(typographyTile);
+        await tester.pumpAndSettle();
+        final Finder fontStyleTile = find.byKey(
+          const Key('style_category_font_style'),
+        );
+        await tester.ensureVisible(fontStyleTile);
+        await tester.tap(fontStyleTile);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.byType(SegmentedButton<TextAlign>), findsNothing);

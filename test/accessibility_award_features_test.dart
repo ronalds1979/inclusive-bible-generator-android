@@ -221,6 +221,10 @@ void main() {
 
         await tester.tap(find.text('Style'));
         await tester.pumpAndSettle();
+        final typographyTile = find.text('Typography');
+        await tester.ensureVisible(typographyTile);
+        await tester.tap(typographyTile);
+        await tester.pumpAndSettle();
         final dyslexiaChip = find.text('Dyslexia-Friendly');
         await tester.ensureVisible(dyslexiaChip);
         await tester.tap(dyslexiaChip);

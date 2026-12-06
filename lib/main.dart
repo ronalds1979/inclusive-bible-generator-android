@@ -4100,6 +4100,52 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
+  Widget _buildCollapsibleCategory({
+    Key? key,
+    required String title,
+    String? currentValue,
+    IconData? icon,
+    required Widget child,
+  }) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Card.outlined(
+      key: key,
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          expandedAlignment: Alignment.centerLeft,
+          leading: icon != null
+              ? ExcludeSemantics(
+                  child: Icon(icon, size: 18, color: colors.primary),
+                )
+              : null,
+          title: Text(
+            title,
+            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          subtitle: currentValue != null && currentValue.isNotEmpty
+              ? Text(
+                  currentValue,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                )
+              : null,
+          children: [child],
+        ),
+      ),
+    );
+  }
+
   Widget _buildStyleTab(String lang) {
     final List<Map<String, String>> ratios = [
       {"value": "1:1", "key": "ratio_square"},
@@ -4108,32 +4154,41 @@ class _MyHomePageState extends State<MyHomePage> {
       {"value": "4:3", "key": "ratio_landscape"},
     ];
 
+    final Map<String, String> activeRatioEntry = ratios.firstWhere(
+      (r) => r["value"] == aspectRatioStr,
+      orElse: () => ratios.first,
+    );
+    final String activeRatioLabel = generator.getLocaleString(
+      lang,
+      activeRatioEntry["key"]!,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            generator.getLocaleString(lang, "aspect_ratio_label"),
-            style: const TextStyle(fontWeight: FontWeight.w600),
+        _buildCollapsibleCategory(
+          key: const Key('style_category_aspect_ratio'),
+          title: generator.getLocaleString(lang, "aspect_ratio_label"),
+          currentValue: activeRatioLabel.isNotEmpty
+              ? activeRatioLabel
+              : aspectRatioStr,
+          icon: Icons.aspect_ratio_rounded,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: ratios.map((r) {
+              final String val = r["value"]!;
+              final String label = generator.getLocaleString(lang, r["key"]!);
+              return ChoiceChip(
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                label: Text(label.isNotEmpty ? label : val),
+                selected: aspectRatioStr == val,
+                onSelected: (_) => setState(() => aspectRatioStr = val),
+              );
+            }).toList(),
           ),
         ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: ratios.map((r) {
-            final String val = r["value"]!;
-            final String label = generator.getLocaleString(lang, r["key"]!);
-            return ChoiceChip(
-              materialTapTargetSize: MaterialTapTargetSize.padded,
-              label: Text(label.isNotEmpty ? label : val),
-              selected: aspectRatioStr == val,
-              onSelected: (_) => setState(() => aspectRatioStr = val),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         // ⚡ Bolt: Scope each typography/readability control group to its own selected
         // slice of _textStyleNotifier so 60Hz Line/Letter spacing drags and chip taps
         // skip rebuilding unrelated chips, SegmentedButton, and sibling sliders.
@@ -4143,136 +4198,117 @@ class _MyHomePageState extends State<MyHomePage> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Card.outlined(
-                  key: _typographySectionKey,
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            Semantics(
-                              header: true,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  ExcludeSemantics(
-                                    child: Icon(
-                                      Icons.text_fields,
-                                      size: 18,
-                                      color: theme.colorScheme.primary,
-                                    ),
+                _ListenableSliceBuilder<
+                  VerseTextStyleOptions,
+                  (VerseFontFamily, bool)
+                >(
+                  listenable: _textStyleNotifier,
+                  selector: (s) => (s.fontFamily, s.isDefault),
+                  builder: (context, typoHeader) {
+                    final (activeFamily, isDefault) = typoHeader;
+                    return _buildCollapsibleCategory(
+                      key: _typographySectionKey,
+                      title: generator.getLocaleString(
+                        lang,
+                        "typography_section_title",
+                      ),
+                      currentValue: generator.getLocaleString(
+                        lang,
+                        activeFamily.localeKey,
+                      ),
+                      icon: Icons.text_fields,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (!isDefault)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  minimumSize: const Size(0, 48),
+                                ),
+                                onPressed: () {
+                                  HapticFeedback.selectionClick();
+                                  _updateTextStyle(
+                                    const VerseTextStyleOptions(),
+                                  );
+                                },
+                                icon: const ExcludeSemantics(
+                                  child: Icon(Icons.restart_alt, size: 16),
+                                ),
+                                label: Text(
+                                  generator.getLocaleString(
+                                    lang,
+                                    "reset_style_btn",
                                   ),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      generator.getLocaleString(
-                                        lang,
-                                        "typography_section_title",
-                                      ),
-                                      style: theme.textTheme.titleSmall
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
-                            _ListenableSliceBuilder<VerseTextStyleOptions, bool>(
-                              listenable: _textStyleNotifier,
-                              selector: (s) => s.isDefault,
-                              builder: (context, isDefault) {
-                                if (isDefault) return const SizedBox.shrink();
-                                return TextButton.icon(
-                                  style: TextButton.styleFrom(
-                                    minimumSize: const Size(0, 48),
-                                  ),
-                                  onPressed: () {
-                                    HapticFeedback.selectionClick();
-                                    _updateTextStyle(
-                                      const VerseTextStyleOptions(),
-                                    );
-                                  },
-                                  icon: const ExcludeSemantics(
-                                    child: Icon(Icons.restart_alt, size: 16),
-                                  ),
-                                  label: Text(
-                                    generator.getLocaleString(
-                                      lang,
-                                      "reset_style_btn",
-                                    ),
-                                  ),
-                                );
-                              },
+                          Text(
+                            generator.getLocaleString(
+                              lang,
+                              "style_presets_label",
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          generator.getLocaleString(
-                            lang,
-                            "style_presets_label",
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 6),
-                        _ListenableSliceBuilder<VerseTextStyleOptions, int>(
-                          listenable: _textStyleNotifier,
-                          selector: (s) => _stylePresets.indexWhere(
-                            (entry) => entry.value == s,
-                          ),
-                          builder: (context, activePresetIndex) {
-                            return Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                for (int i = 0; i < _stylePresets.length; i++)
-                                  ChoiceChip(
-                                    materialTapTargetSize:
-                                        MaterialTapTargetSize.padded,
-                                    label: Text(
-                                      generator.getLocaleString(
-                                        lang,
-                                        _stylePresets[i].key,
+                          const SizedBox(height: 6),
+                          _ListenableSliceBuilder<VerseTextStyleOptions, int>(
+                            listenable: _textStyleNotifier,
+                            selector: (s) => _stylePresets.indexWhere(
+                              (entry) => entry.value == s,
+                            ),
+                            builder: (context, activePresetIndex) {
+                              return Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (int i = 0; i < _stylePresets.length; i++)
+                                    ChoiceChip(
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.padded,
+                                      label: Text(
+                                        generator.getLocaleString(
+                                          lang,
+                                          _stylePresets[i].key,
+                                        ),
+                                        style:
+                                            VersePreviewCard.resolveBaseTextStyle(
+                                              _stylePresets[i].value.fontFamily,
+                                            ),
                                       ),
-                                      style:
-                                          VersePreviewCard.resolveBaseTextStyle(
-                                            _stylePresets[i].value.fontFamily,
-                                          ),
+                                      selected: activePresetIndex == i,
+                                      onSelected: (_) {
+                                        HapticFeedback.selectionClick();
+                                        _updateTextStyle(
+                                          _stylePresets[i].value,
+                                        );
+                                      },
                                     ),
-                                    selected: activePresetIndex == i,
-                                    onSelected: (_) {
-                                      HapticFeedback.selectionClick();
-                                      _updateTextStyle(_stylePresets[i].value);
-                                    },
-                                  ),
-                              ],
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          generator.getLocaleString(lang, "font_type_label"),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 6),
-                        _ListenableSliceBuilder<
-                          VerseTextStyleOptions,
-                          VerseFontFamily
-                        >(
-                          listenable: _textStyleNotifier,
-                          selector: (s) => s.fontFamily,
-                          builder: (context, selectedFamily) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
+                                ],
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          _ListenableSliceBuilder<
+                            VerseTextStyleOptions,
+                            VerseFontFamily
+                          >(
+                            listenable: _textStyleNotifier,
+                            selector: (s) => s.fontFamily,
+                            builder: (context, selectedFamily) {
+                              return _buildCollapsibleCategory(
+                                key: const Key('style_category_font_type'),
+                                title: generator.getLocaleString(
+                                  lang,
+                                  "font_type_label",
+                                ),
+                                currentValue: generator.getLocaleString(
+                                  lang,
+                                  selectedFamily.localeKey,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
                                 Wrap(
                                   spacing: 8,
                                   runSpacing: 8,
@@ -4393,82 +4429,106 @@ class _MyHomePageState extends State<MyHomePage> {
                                       );
                                     },
                                   ),
-                              ],
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          generator.getLocaleString(lang, "font_format_label"),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 6),
-                        _ListenableSliceBuilder<
-                          VerseTextStyleOptions,
-                          (bool, bool)
-                        >(
-                          listenable: _textStyleNotifier,
-                          selector: (s) => (s.isBold, s.isItalic),
-                          builder: (context, formatFlags) {
-                            final (isBold, isItalic) = formatFlags;
-                            return Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                FilterChip(
-                                  materialTapTargetSize:
-                                      MaterialTapTargetSize.padded,
-                                  avatar: const ExcludeSemantics(
-                                    child: Icon(Icons.format_bold, size: 18),
-                                  ),
-                                  label: Text(
-                                    generator.getLocaleString(
-                                      lang,
-                                      "font_bold_label",
-                                    ),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  selected: isBold,
-                                  onSelected: (selected) {
-                                    HapticFeedback.selectionClick();
-                                    _updateTextStyle(
-                                      _textStyleNotifier.value.copyWith(
-                                        isBold: selected,
-                                      ),
-                                    );
-                                  },
+                                  ],
                                 ),
-                                FilterChip(
-                                  materialTapTargetSize:
-                                      MaterialTapTargetSize.padded,
-                                  avatar: const ExcludeSemantics(
-                                    child: Icon(Icons.format_italic, size: 18),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          _ListenableSliceBuilder<
+                            VerseTextStyleOptions,
+                            (bool, bool)
+                          >(
+                            listenable: _textStyleNotifier,
+                            selector: (s) => (s.isBold, s.isItalic),
+                            builder: (context, formatFlags) {
+                              final (isBold, isItalic) = formatFlags;
+                              final List<String> activeFormats = [
+                                if (isBold)
+                                  generator.getLocaleString(
+                                    lang,
+                                    "font_bold_label",
                                   ),
-                                  label: Text(
-                                    generator.getLocaleString(
-                                      lang,
-                                      "font_italic_label",
-                                    ),
-                                    style: const TextStyle(
-                                      fontStyle: FontStyle.italic,
-                                    ),
+                                if (isItalic)
+                                  generator.getLocaleString(
+                                    lang,
+                                    "font_italic_label",
                                   ),
-                                  selected: isItalic,
-                                  onSelected: (selected) {
-                                    HapticFeedback.selectionClick();
-                                    _updateTextStyle(
-                                      _textStyleNotifier.value.copyWith(
-                                        isItalic: selected,
-                                      ),
-                                    );
-                                  },
+                              ];
+                              return _buildCollapsibleCategory(
+                                key: const Key('style_category_font_style'),
+                                title: generator.getLocaleString(
+                                  lang,
+                                  "font_format_label",
                                 ),
-                              ],
-                            );
-                          },
-                        ),
+                                currentValue: activeFormats.isEmpty
+                                    ? 'Regular'
+                                    : activeFormats.join(' · '),
+                                child: Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    FilterChip(
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.padded,
+                                      avatar: const ExcludeSemantics(
+                                        child: Icon(
+                                          Icons.format_bold,
+                                          size: 18,
+                                        ),
+                                      ),
+                                      label: Text(
+                                        generator.getLocaleString(
+                                          lang,
+                                          "font_bold_label",
+                                        ),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      selected: isBold,
+                                      onSelected: (selected) {
+                                        HapticFeedback.selectionClick();
+                                        _updateTextStyle(
+                                          _textStyleNotifier.value.copyWith(
+                                            isBold: selected,
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                    FilterChip(
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.padded,
+                                      avatar: const ExcludeSemantics(
+                                        child: Icon(
+                                          Icons.format_italic,
+                                          size: 18,
+                                        ),
+                                      ),
+                                      label: Text(
+                                        generator.getLocaleString(
+                                          lang,
+                                          "font_italic_label",
+                                        ),
+                                        style: const TextStyle(
+                                          fontStyle: FontStyle.italic,
+                                        ),
+                                      ),
+                                      selected: isItalic,
+                                      onSelected: (selected) {
+                                        HapticFeedback.selectionClick();
+                                        _updateTextStyle(
+                                          _textStyleNotifier.value.copyWith(
+                                            isItalic: selected,
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
                         const SizedBox(height: 12),
                         Text(
                           generator.getLocaleString(lang, "text_align_label"),
@@ -4660,15 +4720,16 @@ class _MyHomePageState extends State<MyHomePage> {
                                     );
                                   },
                                 );
-                              }).toList(),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
+                                }).toList(),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Card.outlined(
                   margin: EdgeInsets.zero,
                   child: Padding(
@@ -4703,11 +4764,6 @@ class _MyHomePageState extends State<MyHomePage> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Text(
-                          generator.getLocaleString(lang, "text_shadow_label"),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 6),
                         _ListenableSliceBuilder<
                           VerseTextStyleOptions,
                           VerseTextShadow
@@ -4715,41 +4771,45 @@ class _MyHomePageState extends State<MyHomePage> {
                           listenable: _textStyleNotifier,
                           selector: (s) => s.shadow,
                           builder: (context, selectedShadow) {
-                            return Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: VerseTextShadow.values.map((shadow) {
-                                final String label = generator.getLocaleString(
-                                  lang,
-                                  shadow.localeKey,
-                                );
-                                return ChoiceChip(
-                                  materialTapTargetSize:
-                                      MaterialTapTargetSize.padded,
-                                  label: Text(label),
-                                  selected: selectedShadow == shadow,
-                                  onSelected: (_) {
-                                    HapticFeedback.selectionClick();
-                                    _updateTextStyle(
-                                      _textStyleNotifier.value.copyWith(
-                                        shadow: shadow,
-                                      ),
-                                    );
-                                  },
-                                );
-                              }).toList(),
+                            return _buildCollapsibleCategory(
+                              key: const Key('style_category_text_shadow'),
+                              title: generator.getLocaleString(
+                                lang,
+                                "text_shadow_label",
+                              ),
+                              currentValue: generator.getLocaleString(
+                                lang,
+                                selectedShadow.localeKey,
+                              ),
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: VerseTextShadow.values.map((shadow) {
+                                  final String label = generator
+                                      .getLocaleString(
+                                        lang,
+                                        shadow.localeKey,
+                                      );
+                                  return ChoiceChip(
+                                    materialTapTargetSize:
+                                        MaterialTapTargetSize.padded,
+                                    label: Text(label),
+                                    selected: selectedShadow == shadow,
+                                    onSelected: (_) {
+                                      HapticFeedback.selectionClick();
+                                      _updateTextStyle(
+                                        _textStyleNotifier.value.copyWith(
+                                          shadow: shadow,
+                                        ),
+                                      );
+                                    },
+                                  );
+                                }).toList(),
+                              ),
                             );
                           },
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          generator.getLocaleString(
-                            lang,
-                            "text_backdrop_label",
-                          ),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 10),
                         _ListenableSliceBuilder<
                           VerseTextStyleOptions,
                           VerseTextBackdrop
@@ -4757,31 +4817,43 @@ class _MyHomePageState extends State<MyHomePage> {
                           listenable: _textStyleNotifier,
                           selector: (s) => s.backdrop,
                           builder: (context, selectedBackdrop) {
-                            return Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: VerseTextBackdrop.values.map((
-                                backdrop,
-                              ) {
-                                final String label = generator.getLocaleString(
-                                  lang,
-                                  backdrop.localeKey,
-                                );
-                                return ChoiceChip(
-                                  materialTapTargetSize:
-                                      MaterialTapTargetSize.padded,
-                                  label: Text(label),
-                                  selected: selectedBackdrop == backdrop,
-                                  onSelected: (_) {
-                                    HapticFeedback.selectionClick();
-                                    _updateTextStyle(
-                                      _textStyleNotifier.value.copyWith(
-                                        backdrop: backdrop,
-                                      ),
-                                    );
-                                  },
-                                );
-                              }).toList(),
+                            return _buildCollapsibleCategory(
+                              key: const Key('style_category_text_backdrop'),
+                              title: generator.getLocaleString(
+                                lang,
+                                "text_backdrop_label",
+                              ),
+                              currentValue: generator.getLocaleString(
+                                lang,
+                                selectedBackdrop.localeKey,
+                              ),
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: VerseTextBackdrop.values.map((
+                                  backdrop,
+                                ) {
+                                  final String label = generator
+                                      .getLocaleString(
+                                        lang,
+                                        backdrop.localeKey,
+                                      );
+                                  return ChoiceChip(
+                                    materialTapTargetSize:
+                                        MaterialTapTargetSize.padded,
+                                    label: Text(label),
+                                    selected: selectedBackdrop == backdrop,
+                                    onSelected: (_) {
+                                      HapticFeedback.selectionClick();
+                                      _updateTextStyle(
+                                        _textStyleNotifier.value.copyWith(
+                                          backdrop: backdrop,
+                                        ),
+                                      );
+                                    },
+                                  );
+                                }).toList(),
+                              ),
                             );
                           },
                         ),
@@ -5061,19 +5133,24 @@ class _MyHomePageState extends State<MyHomePage> {
             );
           },
         ),
-        const SizedBox(height: 12),
-        Semantics(
-          key: _contrastSectionKey,
-          header: true,
-          child: Text(
-            generator.getLocaleString(lang, "font_color_label"),
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         // ⚡ Bolt: Isolate preset chips (rebuilding only on preset match changes) and
         // static Suggest-Safe-Color button from 60Hz ColorPicker drag ticks.
-        Column(
+        ValueListenableBuilder<Color>(
+          valueListenable: _fontColorNotifier,
+          builder: (context, headerColor, child) {
+            return _buildCollapsibleCategory(
+              key: _contrastSectionKey,
+              title: generator.getLocaleString(lang, "font_color_label"),
+              currentValue: ColorAccessibility.describeColorName(
+                headerColor,
+                lang,
+              ),
+              icon: Icons.palette_outlined,
+              child: child!,
+            );
+          },
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ValueListenableBuilder<int?>(
@@ -5278,6 +5355,7 @@ class _MyHomePageState extends State<MyHomePage> {
               ],
             ),
           ],
+        ),
         ),
         _buildContrastWarningCard(lang, tabIndex: _tabStyle),
         const SizedBox(height: 12),
