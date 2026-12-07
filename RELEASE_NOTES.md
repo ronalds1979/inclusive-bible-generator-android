@@ -1,6 +1,6 @@
-# Release Notes — v1.2.0 (7)
+# Release Notes — v1.3.0 (8)
 
-Changes since **v1.1.0 (6)**.
+Changes since **v1.2.0 (7)**.
 
 ---
 
@@ -10,89 +10,75 @@ Copy and paste directly into Google Play Console → **Production** (or **Closed
 
 ```xml
 <en-US>
-• Export Bible verses as MP4 videos with audio narration
-• On-device translation for Gemini Nano image descriptions
-• Improved Spanish voice-to-verse search & streamlined Verse UI
-• 5 new background images & refreshed Jesus background
-• Accessibility polish: scorecard jump-to-control, live search counts, Center button & quick resets
-• Smoother 60fps dragging, faster contrast & TTS highlights
-• Strengthened security, input bounds & image safety checks
+• New Accessible Bible Reader tab with appearance controls & Male/Female voice audio
+• Sermon Mode silence toggle & refreshed Inclusive Bible editorial header
+• Cleaner 2-tab (Bible / Share) navigation with 4-step Share workflow
+• Synced captions on exported MP4 videos & fixed TTS audio sharing
+• Streamlined style presets, font options & collapsible Style categories
+• Accessibility & speed upgrades: live-region book picker counts, faster startup & security hardening
 </en-US>
 <es-ES>
-• Exporta versículos como videos MP4 con narración de audio
-• Traducción en el dispositivo para descripciones con Gemini Nano
-• Mejor búsqueda por voz en español y pantalla de Versículo simplificada
-• 5 nuevos fondos e imagen renovada de Jesús
-• Accesibilidad: accesos directos en la tarjeta de inclusión, conteos en vivo y botón Centrar
-• Edición más fluida a 60fps y mejor rendimiento de contraste y TTS
-• Seguridad reforzada y validación avanzada de imágenes
+• Nueva pestaña Lector Bíblico accesible con controles visuales y voz Masculina/Femenina
+• Modo Sermón para silenciar audio y encabezado editorial renovado de Inclusive Bible
+• Navegación más clara en 2 pestañas (Biblia / Compartir) con flujo de 4 pasos
+• Subtítulos sincronizados en videos MP4 y corrección al compartir audio TTS
+• Presets, fuentes y categorías de Estilo simplificados y desplegables
+• Mejoras de accesibilidad, inicio más rápido y seguridad reforzada
 </es-ES>
 <pt-BR>
-• Exporte versículos como vídeos MP4 com narração em áudio
-• Tradução no dispositivo para descrições do Gemini Nano
-• Busca por voz em espanhol aprimorada e aba Versículo mais limpa
-• 5 novas imagens de fundo e fundo de Jesus atualizado
-• Acessibilidade: atalhos no painel de inclusão, contagens ao vivo e botão Centralizar
-• Edição mais fluida a 60fps e otimizações de contraste e TTS
-• Segurança reforçada e validações avançadas de imagens
+• Nova aba Leitor Bíblico acessível com controles visuais e voz Masculina/Feminina
+• Modo Sermão para silenciar áudio e novo cabeçalho editorial Inclusive Bible
+• Navegação em 2 abas (Bíblia / Compartilhar) com fluxo em 4 etapas
+• Legendas sincronizadas em vídeos MP4 e correção ao compartilhar áudio TTS
+• Presets, fontes e categorias de Estilo simplificados e recolhíveis
+• Melhorias de acessibilidade, início mais rápido e segurança reforçada
 </pt-BR>
 ```
 
 ---
 
-## Detailed Release Notes (Full Changelog since v1.1.0 (6))
+## Detailed Release Notes (Full Changelog since v1.2.0 (7))
 
 ### 1. English (`en-US`)
 
-**New Features & Media**
-- **MP4 Video Export:** Added a native MP4 video muxer so you can export Bible verse graphics paired with audio narration as shareable videos.
-- **On-Device Gemini Nano Translation:** Automatically translates on-device Gemini Nano image descriptions into your selected app language using ML Kit on-device translation.
-- **Improved Voice-to-Verse Search & Verse UI:** Enhanced Spanish voice-to-verse matching and streamlined the Verse tab layout.
-- **New & Refreshed Backgrounds:** Added 5 new curated background images (`River`, `Sea and boat`, `mountains`, `night and sea`, `path1`) and updated `jesus_1`.
+**New Features & Navigation**
+- **Accessible Bible Reader Tab:** Read chapters directly inside the app with dedicated appearance controls and **Male/Female voice selection** for spoken audio playback.
+- **2-Tab Navigation & 4-Step Share Flow:** Split the app into a cleaner **Bible / Share** bottom navigation bar with a 4-step Share sub-tab workflow.
+- **Sermon Mode & Editorial Wordmark:** Added a quick **Sermon Mode** silence toggle and a stacked **Inclusive Bible** editorial header, moving About into Advanced Features.
+- **Synced Video Captions & TTS Audio Sharing:** Added synced captions to exported MP4 verse videos and fixed TTS audio sharing.
 
-**Accessibility & UX Polish**
-- **Interactive Inclusivity Scorecard:** Tapping any Inclusivity Scorecard chip (including Alt-Text) now smoothly scrolls to and focuses the corresponding control.
-- **Full-Screen Preview & Quick Resets:** Added a **Center** action button in the full-screen preview AppBar, a one-tap **Background Dim** reset button, a **Clear Custom Background** button, and a `48dp` clear button on the multiline Image Description field.
-- **Screen-Reader & Feedback Enhancements:** Added live-region result count announcements in Search Book and Search Topic, min-character helper hints in Search Topic, and localized inline "Generating" / "Copied" button feedback.
-
-**Performance & Security**
-- **60fps Drag Smoothness:** Isolated color picker and preset chips from 60Hz drag rebuilds, cached band-level contrast/CVD math and sRGB LUT profiles, skipped inactive tab contrast builders, precompiled RegExps, and isolated TTS word highlighting via `ValueNotifier`.
-- **Security Hardening & Privacy:** Upgraded dependencies, bounded image decode dimensions against pixel-bomb OOMs, enforced symlink lineage checks and raster header validation across native decoders and video muxing, hardened input/API bounds and Bidi/control-character sanitization, and updated the Privacy Policy to disclose Google ML Kit diagnostic metrics.
+**UX, Accessibility & Performance**
+- **Streamlined Style Controls:** Simplified style presets to 3 curated options, font types to 4, tucked Aspect Ratio and Style controls into collapsible categories, and removed the 1.25× TTS speed option.
+- **Screen-Reader Polish:** Added live-region empty state, result count announcements, and clear actions to the Bible Reader book picker and Search Topic dialog (with focus restoration on clear).
+- **Faster Startup & Rebuilds:** Lazy-mounted the Creator workspace until the Share tab is visited and scoped Style tab rebuilds to changed option slices.
+- **Security Hardening:** Enforced ancestor symlink lineage checks across Dart file validators and bounded oversized HTTP stream cancellation with a timeout.
 
 ---
 
 ### 2. Español (`es-ES` / `es-419`)
 
-**Nuevas Funciones y Medios**
-- **Exportación de Video MP4:** Nuevo muxer nativo de video MP4 para exportar gráficos de versículos con narración de audio listos para compartir.
-- **Traducción en el Dispositivo con Gemini Nano:** Traduce automáticamente las descripciones de imagen generadas por Gemini Nano al idioma de la app mediante ML Kit en el dispositivo.
-- **Búsqueda por Voz y Pantalla de Versículo:** Mejoras en la búsqueda por voz de versículos en español y diseño más limpio en la pestaña Versículo.
-- **Fondos Nuevos y Renovados:** Se añadieron 5 nuevas imágenes de fondo y se actualizó `jesus_1`.
+**Nuevas Funciones y Navegación**
+- **Pestaña Lector Bíblico Accesible:** Lee capítulos directamente en la app con controles de apariencia y selección de **voz Masculina/Femenina** para la lectura en audio.
+- **Navegación en 2 Pestañas y Flujo de 4 Pasos:** Nueva barra inferior **Biblia / Compartir** con subpestañas organizadas en 4 pasos para compartir.
+- **Modo Sermón y Encabezado Editorial:** Nuevo interruptor rápido de **Modo Sermón** para silenciar el audio y encabezado editorial apilado de **Inclusive Bible**, moviendo Acerca de a Funciones Avanzadas.
+- **Subtítulos Sincronizados y Audio TTS:** Se añadieron subtítulos sincronizados a los videos MP4 exportados y se corrigió la función de compartir audio TTS.
 
-**Accesibilidad y Experiencia de Usuario**
-- **Tarjeta de Inclusión Interactiva:** Al tocar cualquier indicador de la tarjeta de inclusión (incluido Texto Alternativo), la app desplaza y enfoca directamente el control correspondiente.
-- **Vista Previa y Restablecimiento Rápido:** Nuevo botón **Centrar** en la vista previa a pantalla completa, restablecimiento de un toque para **Oscurecer Fondo**, botón para quitar fondo personalizado y botón de limpiar de `48dp` en Descripción de Imagen.
-- **Lectores de Pantalla y Retroalimentación:** Anuncios en vivo del número de resultados al buscar libros o temas, pista de caracteres mínimos en Buscar Tema y estados en línea de "Generando" / "Copiado".
-
-**Rendimiento y Seguridad**
-- **Edición a 60fps:** Aislamiento del selector de color y chips durante arrastres de 60Hz, caché de contraste/CVD y tablas sRGB, omisión de cálculos en pestañas inactivas, expresiones regulares precompiladas y resaltado TTS con `ValueNotifier`.
-- **Seguridad y Privacidad:** Actualización de dependencias, límites de decodificación de imágenes contra OOM, verificación de enlaces simbólicos y encabezados raster en decodificadores nativos y muxer de video, sanitización Bidi/caracteres de control y actualización de la Política de Privacidad para métricas de diagnóstico de Google ML Kit.
+**Experiencia, Accesibilidad y Rendimiento**
+- **Controles de Estilo Simplificados:** 3 presets de estilo, 4 tipos de fuente, categorías plegables para Relación de Aspecto y Estilo, y eliminación de la velocidad TTS 1.25×.
+- **Lectores de Pantalla:** Estado vacío en región viva, anuncio del número de resultados y botón de limpiar en el selector de libros del Lector Bíblico y en Buscar Tema (con restauración de foco).
+- **Mayor Velocidad y Seguridad:** Carga diferida del espacio Creador hasta abrir Compartir, reconstrucciones acotadas en la pestaña Estilo, verificación de enlaces simbólicos en validadores Dart y cancelación segura con tiempo límite de flujos HTTP sobredimensionados.
 
 ---
 
 ### 3. Português (Brasil) (`pt-BR`)
 
-**Novos Recursos e Mídia**
-- **Exportação de Vídeo MP4:** Novo muxer nativo de vídeo MP4 para exportar artes de versículos com narração em áudio prontas para compartilhar.
-- **Tradução no Dispositivo com Gemini Nano:** Traduz automaticamente as descrições de imagem do Gemini Nano para o idioma do app usando ML Kit no dispositivo.
-- **Busca por Voz e Aba Versículo:** Melhorias na busca por voz de versículos em espanhol e layout mais limpo na aba Versículo.
-- **Novos Fundos:** Adicionadas 5 novas imagens de fundo e atualização da imagem `jesus_1`.
+**Novos Recursos e Navegação**
+- **Aba Leitor Bíblico Acessível:** Leia capítulos diretamente no app com controles de aparência e seleção de **voz Masculina/Feminina** para a leitura em áudio.
+- **Navegação em 2 Abas e Fluxo em 4 Etapas:** Barra inferior mais limpa (**Bíblia / Compartilhar**) com subabas organizadas em 4 passos para compartilhar.
+- **Modo Sermão e Cabeçalho Editorial:** Novo botão rápido de **Modo Sermão** para silenciar o áudio e cabeçalho editorial **Inclusive Bible**, movendo Sobre para Recursos Avançados.
+- **Legendas Sincronizadas e Áudio TTS:** Legendas sincronizadas nos vídeos MP4 exportados e correção do compartilhamento de áudio TTS.
 
-**Acessibilidade e Experiência de Uso**
-- **Painel de Inclusão Interativo:** Tocar em qualquer chip do painel de inclusão (incluindo Texto Alternativo) rola e foca diretamente o controle correspondente.
-- **Prévia em Tela Cheia e Redefinições Rápidas:** Novo botão **Centralizar** na barra de prévia em tela cheia, redefinição em um toque para **Escurecer Fundo**, botão para limpar fundo personalizado e botão de limpar de `48dp` na Descrição da Imagem.
-- **Leitores de Tela e Retorno Visual:** Anúncios ao vivo da contagem de resultados na busca de livros e temas, dica de caracteres mínimos na Busca por Tema e retorno visual "Gerando" / "Copiado".
-
-**Desempenho e Segurança**
-- **Fluidez a 60fps:** Isolamento do seletor de cores e chips durante arrastes a 60Hz, cache de cálculos de contraste/CVD e LUT sRGB, suspensão de cálculos em abas inativas, RegExps pré-compiladas e destaque TTS com `ValueNotifier`.
-- **Segurança e Privacidade:** Atualização de dependências, limites de decodificação de imagem contra OOM, verificação de links simbólicos e cabeçalhos raster em decodificadores nativos e muxer de vídeo, sanitização Bidi/caracteres de controle e atualização da Política de Privacidade para métricas de diagnóstico do Google ML Kit.
+**Experiência, Acessibilidade e Desempenho**
+- **Controles de Estilo Simplificados:** 3 predefinições de estilo, 4 tipos de fonte, categorias recolhíveis para Proporção e Estilo, e remoção da velocidade TTS 1.25×.
+- **Leitores de Tela:** Estado vazio em região ao vivo, anúncio da contagem de resultados e botão de limpar no seletor de livros do Leitor Bíblico e em Buscar Tema (com restauração de foco).
+- **Mais Velocidade e Segurança:** Carregamento sob demanda do espaço Criador ao abrir Compartilhar, reconstruções isoladas na aba Estilo, validação de links simbólicos nos validadores Dart e cancelamento com tempo limite de fluxos HTTP excessivos.
