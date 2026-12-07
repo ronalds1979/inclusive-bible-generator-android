@@ -779,5 +779,37 @@ void main() {
         expect(find.text('Genesis'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'Creator workspace and VersePreviewCard stay unmounted until Share tab is visited',
+      (WidgetTester tester) async {
+        await tester.runAsync(() async {
+          await tester.pumpWidget(
+            MyApp(
+              ttsService: _FakeChapterTtsService(),
+              highlightService: _MemoryBibleHighlightService(),
+              offlineBibleCache: _MemoryOfflineBibleCache(),
+              chapterFetcherOverride: ({
+                required String bibleId,
+                required int bookNr,
+                required int chapter,
+                required String lang,
+              }) async => const {16: 'For God so loved the world.'},
+            ),
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        });
+        await tester.pumpAndSettle();
+
+        // Creator workspace is lazily deferred on cold start (Tab 0: Bible Reader).
+        expect(find.byType(VersePreviewCard), findsNothing);
+        expect(find.byType(BibleReaderTab), findsOneWidget);
+
+        // Switching to the Share destination mounts the Creator workspace on demand.
+        await tester.tap(find.byIcon(Icons.share_outlined));
+        await tester.pumpAndSettle();
+        expect(find.byType(VersePreviewCard), findsOneWidget);
+      },
+    );
   });
 }

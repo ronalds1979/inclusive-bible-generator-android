@@ -53,5 +53,10 @@
 **Action:** Memoize `resolveFittingFontSize` in `_VersePreviewCardState` keyed by a Dart record of layout-affecting inputs plus `requestedFontSize` (and cache the `[8.0, 120.0]` overflow result above the first failing size) to skip redundant `TextPainter.layout()` calls.
 
 ## 2026-11-30 - Scope ValueListenableBuilder Away From ColorPicker During Drags
-**Learning:** Wrapping lutter_colorpicker's ColorPicker inside ValueListenableBuilder<Color> causes 60Hz pointer drags to rebuild the entire picker tree and invoke ColorPicker.didUpdateWidget(), which recomputes HSVColor.fromColor(widget.pickerColor) on every tick.
+**Learning:** Wrapping flutter_colorpicker's ColorPicker inside ValueListenableBuilder<Color> causes 60Hz pointer drags to rebuild the entire picker tree and invoke ColorPicker.didUpdateWidget(), which recomputes HSVColor.fromColor(widget.pickerColor) on every tick.
 **Action:** Keep ColorPicker (initialized with previousColor) outside ValueListenableBuilder<Color> and scope the listener strictly to the live-region color-name Text label.
+
+## 2026-12-07 - Lazy-Mount Creator Workspace Symmetrically to Bible Tab
+**Learning:** Because `MyHomePage` opens on Tab 0 (`BibleReaderTab`) and wraps both primary workspaces in an `IndexedStack`, building `previewWidget` (`VersePreviewCard`), `creatorStepTabs`, and all 4 Creator tabs directly inside `build()` eagerly mounts the entire Creator tree (and runs `VersePreviewCard`'s `TextPainter` binary search and background `ResizeImage` decode) on cold launch and during every Bible-tab state change.
+**Action:** Keep Creator workspace construction inside `_buildCreatorWorkspace` gated by `_creatorTabVisited` (mirroring `_bibleTabVisited` + `_buildBibleReaderWorkspace`) so neither hidden primary workspace is built until first visited.
+
