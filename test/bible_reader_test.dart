@@ -731,5 +731,53 @@ void main() {
         expect(fakeTts.spokenUtterances, isNotEmpty);
       },
     );
+
+    testWidgets(
+      'Book picker shows empty state and clear button when filter matches nothing',
+      (WidgetTester tester) async {
+        tester.platformDispatcher.localeTestValue = const Locale('en', 'US');
+        addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+        await tester.binding.setSurfaceSize(const Size(412, 915));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.runAsync(() async {
+          await tester.pumpWidget(
+            MyApp(
+              ttsService: _FakeChapterTtsService(),
+              highlightService: _MemoryBibleHighlightService(),
+              offlineBibleCache: _MemoryOfflineBibleCache(),
+              chapterFetcherOverride: ({
+                required String bibleId,
+                required int bookNr,
+                required int chapter,
+                required String lang,
+              }) async => const {16: 'For God so loved the world.'},
+            ),
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        });
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('bible_book_chapter_button')));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(TextField), 'zzzznonexistent');
+        await tester.pumpAndSettle();
+
+        expect(find.text('No matching books found.'), findsOneWidget);
+        expect(
+          find.byKey(const Key('bible_book_filter_clear_button')),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byKey(const Key('bible_book_filter_clear_button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('No matching books found.'), findsNothing);
+        expect(find.text('Genesis'), findsOneWidget);
+      },
+    );
   });
 }

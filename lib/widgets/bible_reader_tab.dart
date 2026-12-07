@@ -1015,6 +1015,11 @@ class BibleReaderTabState extends State<BibleReaderTab> {
               }
             }
 
+            void clearFilter() {
+              filterController.clear();
+              setSheetState(() {});
+            }
+
             return DraggableScrollableSheet(
               initialChildSize: 0.78,
               minChildSize: 0.45,
@@ -1024,18 +1029,26 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                 return Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       TextField(
                         controller: filterController,
                         maxLength: 60,
                         decoration: InputDecoration(
                           counterText: '',
-                          prefixIcon: const Icon(Icons.search),
+                          prefixIcon: const ExcludeSemantics(
+                            child: Icon(Icons.search),
+                          ),
+                          labelText: _t('search_book_label'),
                           hintText: _t('search_book_hint'),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                           isDense: true,
+                          suffixIconConstraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
                           suffixIcon: query.isNotEmpty
                               ? IconButton(
                                   constraints: const BoxConstraints(
@@ -1044,18 +1057,78 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                                   ),
                                   icon: const Icon(Icons.clear),
                                   tooltip: _t('clear_search_tooltip'),
-                                  onPressed: () {
-                                    filterController.clear();
-                                    setSheetState(() {});
-                                  },
+                                  onPressed: clearFilter,
                                 )
                               : null,
                         ),
                         onChanged: (_) => setSheetState(() {}),
                       ),
                       const SizedBox(height: 12),
+                      if (query.isNotEmpty && filtered.isNotEmpty)
+                        Semantics(
+                          liveRegion: true,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Text(
+                              _t('book_search_results_count').replaceAll(
+                                '{count}',
+                                '${filtered.length}',
+                              ),
+                              style: textTheme.labelMedium?.copyWith(
+                                color: colors.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
                       Expanded(
-                        child: ListView.builder(
+                        child: filtered.isEmpty
+                            ? Semantics(
+                                liveRegion: true,
+                                child: Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(24),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        ExcludeSemantics(
+                                          child: Icon(
+                                            Icons.search_off_rounded,
+                                            size: 40,
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          _t('book_search_empty'),
+                                          textAlign: TextAlign.center,
+                                          style: textTheme.bodyMedium,
+                                        ),
+                                        if (query.isNotEmpty) ...[
+                                          const SizedBox(height: 12),
+                                          OutlinedButton.icon(
+                                            key: const Key(
+                                              'bible_book_filter_clear_button',
+                                            ),
+                                            style: OutlinedButton.styleFrom(
+                                              minimumSize: const Size(0, 48),
+                                            ),
+                                            onPressed: clearFilter,
+                                            icon: const ExcludeSemantics(
+                                              child: Icon(
+                                                Icons.clear,
+                                                size: 18,
+                                              ),
+                                            ),
+                                            label: Text(_t('clear_btn')),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : ListView.builder(
                           controller: scrollCtrl,
                           itemCount: filtered.length,
                           itemBuilder: (_, int idx) {
