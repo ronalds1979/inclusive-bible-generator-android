@@ -98,3 +98,8 @@
 **Vulnerability:** `GeminiNanoImageDescriber.decodeSampledBitmap()` (`GeminiNanoImageDescriber.kt`) only checked `Files.isSymbolicLink(file.toPath())` on the leaf file without walking parent directories, unlike `VerseVideoMuxer.kt`.
 **Learning:** Security hardening applied to one native Kotlin channel helper (`VerseVideoMuxer.kt`) left sibling native image decoder (`GeminiNanoImageDescriber.kt`) vulnerable to symlinked ancestor directory traversal.
 **Prevention:** Enforce `hasSymbolicLinkInLineage(file)` consistently across all native Kotlin file-decoding entrypoints (`VerseVideoMuxer.kt` and `GeminiNanoImageDescriber.kt`).
+
+## 2026-12-07 - Unbounded Timeout-Less stream.drain() on Oversized Content-Length
+**Vulnerability:** `GetBibleAPI._getBoundedResponse()` (`lib/getbible_api.dart`) called `await streamed.stream.drain<void>()` when `contentLength > maxResponseBytes`, without a timeout or byte cap.
+**Learning:** `Stream.drain()` reads and discards the entire HTTP body until EOF with no deadline, allowing an upstream/MITM advertising an oversized `Content-Length` that trickles or stalls to hang the request indefinitely despite `.timeout()` around `send()` and `collectChunks()`.
+**Prevention:** Cancel the `StreamSubscription` immediately with a bounded `.timeout()` instead of draining oversized HTTP responses.
