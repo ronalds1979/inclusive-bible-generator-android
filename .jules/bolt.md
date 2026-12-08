@@ -60,3 +60,7 @@
 **Learning:** Because `MyHomePage` opens on Tab 0 (`BibleReaderTab`) and wraps both primary workspaces in an `IndexedStack`, building `previewWidget` (`VersePreviewCard`), `creatorStepTabs`, and all 4 Creator tabs directly inside `build()` eagerly mounts the entire Creator tree (and runs `VersePreviewCard`'s `TextPainter` binary search and background `ResizeImage` decode) on cold launch and during every Bible-tab state change.
 **Action:** Keep Creator workspace construction inside `_buildCreatorWorkspace` gated by `_creatorTabVisited` (mirroring `_bibleTabVisited` + `_buildBibleReaderWorkspace`) so neither hidden primary workspace is built until first visited.
 
+## 2026-12-08 - Parallelize Bible Chapter Cache Probe and Cache Sorted Verse Keys
+**Learning:** In `BibleReaderTab._loadChapter()`, awaiting `offlineCache.hasChapter()` sequentially before starting `GetBibleAPI.getChapterVerses()` forces `path_provider` + filesystem `exists()` latency onto the critical path before the network request begins. Meanwhile, calling `_verses.keys.toList()..sort()` inside `_buildChapterBody()` and 7 audio/keyboard handlers re-allocates and re-sorts all verse numbers (up to 176 in Psalm 119) on every verse tap, highlight, and TTS tick, alongside per-tile `makeKey()` string interpolation.
+**Action:** Start `offlineCache.hasChapter()` concurrently with the chapter fetch in `_loadChapter()`, compute `_sortedVerseNums` and `_verseHighlightKeys` once per loaded chapter, and hoist inline `RegExp` patterns in `BibleReaderTabState` to `static final` fields.
+
