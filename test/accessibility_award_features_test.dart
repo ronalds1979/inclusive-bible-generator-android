@@ -27,6 +27,14 @@ class _FakeVoiceVerseService extends VoiceVerseService {
   }) async => spokenResult;
 }
 
+class _BrightContrastSampler extends ContrastSampler {
+  const _BrightContrastSampler();
+
+  @override
+  Future<BackgroundLuminanceProfile?> sampleAsset(String assetPath) async =>
+      const BackgroundLuminanceProfile(top: 0.9, center: 0.9, bottom: 0.9);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -320,6 +328,55 @@ void main() {
         expect(find.text('3'), findsOneWidget);
         expect(find.text('16'), findsOneWidget);
         expect(find.textContaining('John 3:16'), findsWidgets);
+      },
+    );
+
+    testWidgets(
+      'Inclusivity Scorecard Contrast chip expands Text Color and Clear Font scrolls to Font Size',
+      (WidgetTester tester) async {
+        tester.platformDispatcher.localeTestValue = const Locale('en', 'US');
+        addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+
+        await tester.runAsync(() async {
+          await tester.pumpWidget(
+            const MyApp(
+              initialTabIndex: 1,
+              contrastSampler: _BrightContrastSampler(),
+            ),
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        });
+        await tester.pumpAndSettle();
+
+        final textFields = find.byType(TextField);
+        await tester.enterText(textFields.first, 'Psalm 23:1');
+        await tester.enterText(textFields.at(1), 'The Lord is my shepherd.');
+        await tester.pumpAndSettle();
+
+        // Reduce font size < 22 while leaving Text Color collapsed (white text on bright bg fails contrast).
+        await tester.tap(find.text('Style'));
+        await tester.pumpAndSettle();
+        final decFontBtn = find.byTooltip('Decrease font size');
+        await tester.ensureVisible(decFontBtn);
+        await tester.tap(decFontBtn);
+        await tester.pumpAndSettle();
+        expect(find.text('Suggest Safe Color'), findsNothing);
+
+        // Tap WCAG Contrast chip -> jumps to Style and expands Text Color.
+        await tester.tap(find.text('Audio & Text'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.widgetWithText(ActionChip, 'WCAG Contrast'));
+        await tester.tap(find.widgetWithText(ActionChip, 'WCAG Contrast'));
+        await tester.pumpAndSettle();
+        expect(find.text('Suggest Safe Color'), findsOneWidget);
+
+        // Tap Clear Font chip -> jumps to Style and reveals Font Size: 20.
+        await tester.tap(find.text('Audio & Text'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.widgetWithText(ActionChip, 'Clear Font'));
+        await tester.tap(find.widgetWithText(ActionChip, 'Clear Font'));
+        await tester.pumpAndSettle();
+        expect(find.text('Font Size: 20'), findsOneWidget);
       },
     );
   });
