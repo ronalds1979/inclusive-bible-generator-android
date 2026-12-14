@@ -1,4 +1,4 @@
-# Release Notes — v1.3.0 (8)
+# Release Notes — v1.3.1 (9)
 
 Changes since **v1.2.0 (7)**.
 
@@ -6,7 +6,7 @@ Changes since **v1.2.0 (7)**.
 
 ## Google Play Console ("What's new" — ≤ 500 chars per language)
 
-Copy and paste directly into Google Play Console → **Production** (or **Closed testing**) → **Create new release** → **Release notes**:
+Copy and paste directly into Google Play Console → **Open testing** / **Production** → **Create new release** → **Release notes**:
 
 ```xml
 <en-US>
@@ -15,23 +15,23 @@ Copy and paste directly into Google Play Console → **Production** (or **Closed
 • Cleaner 2-tab (Bible / Share) navigation with 4-step Share workflow
 • Synced captions on exported MP4 videos & fixed TTS audio sharing
 • Streamlined style presets, font options & collapsible Style categories
-• Accessibility & speed upgrades: live-region book picker counts, faster startup & security hardening
+• Faster chapter loading, Bible Reader search accessibility & offline cache security hardening
 </en-US>
 <es-ES>
 • Nueva pestaña Lector Bíblico accesible con controles visuales y voz Masculina/Femenina
-• Modo Sermón para silenciar audio y encabezado editorial renovado de Inclusive Bible
-• Navegación más clara en 2 pestañas (Biblia / Compartir) con flujo de 4 pasos
+• Modo Sermón para silenciar audio y encabezado editorial de Inclusive Bible
+• Navegación clara en 2 pestañas (Biblia / Compartir) con flujo de 4 pasos
 • Subtítulos sincronizados en videos MP4 y corrección al compartir audio TTS
 • Presets, fuentes y categorías de Estilo simplificados y desplegables
-• Mejoras de accesibilidad, inicio más rápido y seguridad reforzada
+• Carga más rápida, búsqueda accesible y caché sin conexión reforzada
 </es-ES>
 <pt-BR>
 • Nova aba Leitor Bíblico acessível com controles visuais e voz Masculina/Feminina
-• Modo Sermão para silenciar áudio e novo cabeçalho editorial Inclusive Bible
+• Modo Sermão para silenciar áudio e cabeçalho editorial Inclusive Bible
 • Navegação em 2 abas (Bíblia / Compartilhar) com fluxo em 4 etapas
 • Legendas sincronizadas em vídeos MP4 e correção ao compartilhar áudio TTS
 • Presets, fontes e categorias de Estilo simplificados e recolhíveis
-• Melhorias de acessibilidade, início mais rápido e segurança reforçada
+• Carregamento mais rápido, busca acessível e cache offline reforçado
 </pt-BR>
 ```
 
@@ -49,9 +49,9 @@ Copy and paste directly into Google Play Console → **Production** (or **Closed
 
 **UX, Accessibility & Performance**
 - **Streamlined Style Controls:** Simplified style presets to 3 curated options, font types to 4, tucked Aspect Ratio and Style controls into collapsible categories, and removed the 1.25× TTS speed option.
-- **Screen-Reader Polish:** Added live-region empty state, result count announcements, and clear actions to the Bible Reader book picker and Search Topic dialog (with focus restoration on clear).
-- **Faster Startup & Rebuilds:** Lazy-mounted the Creator workspace until the Share tab is visited and scoped Style tab rebuilds to changed option slices.
-- **Security Hardening:** Enforced ancestor symlink lineage checks across Dart file validators and bounded oversized HTTP stream cancellation with a timeout.
+- **Screen-Reader Polish:** Added live-region empty state, loading/result count announcements, minimum-length guidance, and clear actions with focus restoration across the Bible Reader book picker, Bible Reader search sheet, and Search Topic dialog.
+- **Faster Startup & Chapter Loading:** Lazy-mounted the Creator workspace until the Share tab is visited, scoped Style tab rebuilds to changed option slices, parallelized the offline Bible cache probe with chapter loading, and cached sorted verse keys.
+- **Security Hardening:** Enforced ancestor symlink lineage checks across Dart file validators, bounded oversized HTTP stream cancellation with a timeout, and hardened `OfflineBibleCache` against symlinks, oversized files, and Bidi/control text.
 
 ---
 
