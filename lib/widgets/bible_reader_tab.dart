@@ -1676,6 +1676,17 @@ class BibleReaderTabState extends State<BibleReaderTab> {
               setSheetState(() {});
             }
 
+            final double minFontSize = _typography.dyslexiaFriendly
+                ? BibleReaderTypography.minDyslexiaFontSize
+                : BibleReaderTypography.minFontSize;
+            final double activeFontSize = _typography.effectiveFontSize;
+            final String fontSizeLabel = _t('bible_font_size_section');
+            void triggerHaptic() {
+              if (!widget.sermonModeEnabled) {
+                HapticFeedback.selectionClick();
+              }
+            }
+
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               child: Column(
@@ -1685,10 +1696,13 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          _t('bible_typography_sheet_title'),
-                          style: textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            _t('bible_typography_sheet_title'),
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
@@ -1698,8 +1712,10 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                           style: TextButton.styleFrom(
                             minimumSize: const Size(48, 48),
                           ),
-                          onPressed: () =>
-                              apply(const BibleReaderTypography()),
+                          onPressed: () {
+                            triggerHaptic();
+                            apply(const BibleReaderTypography());
+                          },
                           child: Text(_t('bible_reset_typography_btn')),
                         ),
                     ],
@@ -1709,18 +1725,21 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        _t('bible_font_size_section'),
+                        fontSizeLabel,
                         style: textTheme.labelMedium?.copyWith(
                           color: colors.onSurfaceVariant,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Text(
-                        '${_typography.effectiveFontSize.round()} pt',
-                        key: const Key('bible_font_size_readout'),
-                        style: textTheme.labelLarge?.copyWith(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w700,
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          '${activeFontSize.round()} pt',
+                          key: const Key('bible_font_size_readout'),
+                          style: textTheme.labelLarge?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
@@ -1736,24 +1755,32 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                         ),
                         icon: const Icon(Icons.text_decrease_rounded),
                         tooltip: _t('bible_decrease_font_tooltip'),
-                        onPressed:
-                            _typography.fontSize <=
-                                BibleReaderTypography.minFontSize
+                        onPressed: activeFontSize <= minFontSize
                             ? null
-                            : () => apply(
-                                _typography.copyWith(
-                                  fontSize: _typography.fontSize - 1.5,
-                                ),
-                              ),
+                            : () {
+                                triggerHaptic();
+                                apply(
+                                  _typography.copyWith(
+                                    fontSize: (activeFontSize - 1.5).clamp(
+                                      minFontSize,
+                                      BibleReaderTypography.maxFontSize,
+                                    ),
+                                  ),
+                                );
+                              },
                       ),
                       Expanded(
                         child: Slider(
                           key: const Key('bible_font_size_slider'),
-                          value: _typography.fontSize,
-                          min: BibleReaderTypography.minFontSize,
+                          value: activeFontSize,
+                          min: minFontSize,
                           max: BibleReaderTypography.maxFontSize,
-                          divisions: 17,
-                          label: '${_typography.fontSize.round()} pt',
+                          divisions:
+                              (BibleReaderTypography.maxFontSize - minFontSize)
+                                  .round(),
+                          label: '${activeFontSize.round()} pt',
+                          semanticFormatterCallback: (double value) =>
+                              '$fontSizeLabel: ${value.round()} pt',
                           onChanged: (double value) =>
                               apply(_typography.copyWith(fontSize: value)),
                         ),
@@ -1767,14 +1794,19 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                         icon: const Icon(Icons.text_increase_rounded),
                         tooltip: _t('bible_increase_font_tooltip'),
                         onPressed:
-                            _typography.fontSize >=
-                                BibleReaderTypography.maxFontSize
+                            activeFontSize >= BibleReaderTypography.maxFontSize
                             ? null
-                            : () => apply(
-                                _typography.copyWith(
-                                  fontSize: _typography.fontSize + 1.5,
-                                ),
-                              ),
+                            : () {
+                                triggerHaptic();
+                                apply(
+                                  _typography.copyWith(
+                                    fontSize: (activeFontSize + 1.5).clamp(
+                                      minFontSize,
+                                      BibleReaderTypography.maxFontSize,
+                                    ),
+                                  ),
+                                );
+                              },
                       ),
                     ],
                   ),
