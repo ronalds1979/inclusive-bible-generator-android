@@ -777,6 +777,10 @@ void main() {
 
         expect(find.text('No matching books found.'), findsNothing);
         expect(find.text('Genesis'), findsOneWidget);
+        final EditableText editable = tester.widget<EditableText>(
+          find.byType(EditableText),
+        );
+        expect(editable.focusNode.hasFocus, isTrue);
       },
     );
 

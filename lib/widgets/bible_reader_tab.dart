@@ -912,6 +912,7 @@ class BibleReaderTabState extends State<BibleReaderTab> {
   Future<void> _showBookChapterSheet() async {
     final List<String> canonicalBooks = getCanonicalBooks(widget.bibleLang);
     final TextEditingController filterController = TextEditingController();
+    final FocusNode filterFocusNode = FocusNode();
     int? pickingChaptersForBookNr;
 
     await showModalBottomSheet<void>(
@@ -1041,6 +1042,7 @@ class BibleReaderTabState extends State<BibleReaderTab> {
             void clearFilter() {
               filterController.clear();
               setSheetState(() {});
+              filterFocusNode.requestFocus();
             }
 
             return DraggableScrollableSheet(
@@ -1056,6 +1058,7 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                     children: [
                       TextField(
                         controller: filterController,
+                        focusNode: filterFocusNode,
                         maxLength: 60,
                         decoration: InputDecoration(
                           counterText: '',
@@ -1247,6 +1250,7 @@ class BibleReaderTabState extends State<BibleReaderTab> {
         );
       },
     );
+    filterFocusNode.dispose();
     filterController.dispose();
   }
 
