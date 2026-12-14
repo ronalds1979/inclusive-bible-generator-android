@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
+import '../generator.dart';
 import 'temp_file_cleanup.dart';
 
 class TtsVoiceSelection {
@@ -455,8 +456,16 @@ class TtsService {
     required String reference,
     required String lang,
   }) {
-    final String cleanVerse = verse.trim();
-    final String spokenRef = formatSpokenReference(reference, lang);
+    // 🛡️ Sentinel: Strip C0/C1 control and Unicode Bidi characters and cap lengths before transcript/caption rendering
+    final String cleanVerse = Generator.sanitizeText(
+      verse,
+      maxLength: Generator.maxVerseChars,
+    ).trim();
+    final String safeReference = Generator.sanitizeText(
+      reference,
+      maxLength: Generator.maxReferenceChars,
+    ).trim();
+    final String spokenRef = formatSpokenReference(safeReference, lang);
     if (spokenRef.isEmpty) {
       return cleanVerse;
     }

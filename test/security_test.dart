@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,10 +15,12 @@ import 'package:app/main.dart';
 import 'package:app/services/bible_highlight_service.dart';
 import 'package:app/services/contrast_sampler.dart';
 import 'package:app/services/gemini_handoff_service.dart';
+import 'package:app/services/gemini_nano_service.dart';
 import 'package:app/services/image_validation.dart';
 import 'package:app/services/media_export_service.dart';
 import 'package:app/services/offline_bible_cache.dart';
 import 'package:app/services/temp_file_cleanup.dart';
+import 'package:app/services/tts_service.dart';
 import 'package:app/services/voice_verse_service.dart';
 import 'package:app/widgets/verse_preview_card.dart';
 import 'package:app/widgets/youversion_auth_dialog.dart';
@@ -1056,6 +1059,66 @@ void main() {
       } finally {
         await tempDir.delete(recursive: true);
       }
+    },
+  );
+
+  test(
+    'Live texts, TtsService.buildSpokenScript, and GeminiNanoService strip Bidi/control chars and bound lengths',
+    () async {
+      final Generator generator = Generator()
+        ..locales = {
+          'en': {
+            'default_description': 'Scenic background',
+            'alt_text_template': '{description}: "{verse}" ({reference})',
+            'caption_template': '{verse} — {reference}',
+          },
+        };
+      final String oversizedVerse = 'For God\u202E\x07 loved ${'a' * 5200}';
+      final Map<String, String> liveTexts = generator.generateTextsSync(
+        'en',
+        oversizedVerse,
+        'John\u202E\x07 3:16${'x' * 200}',
+        customDescription: 'Sunset\u202E\x07 hills ${'d' * 2200}',
+      );
+      expect(liveTexts['altText']!.contains('\u202E'), isFalse);
+      expect(liveTexts['altText']!.contains('\x07'), isFalse);
+      expect(liveTexts['caption']!.contains('\u202E'), isFalse);
+      expect(liveTexts['caption']!.contains('\x07'), isFalse);
+
+      final String script = TtsService.buildSpokenScript(
+        verse: oversizedVerse,
+        reference: 'John\u202E\x07 3:16',
+        lang: 'en',
+      );
+      expect(script.contains('\u202E'), isFalse);
+      expect(script.contains('\x07'), isFalse);
+      expect(script.length, lessThanOrEqualTo(Generator.maxVerseChars + 100));
+
+      const MethodChannel nanoChannel = MethodChannel(
+        'com.ronalds1979.inclusivebible/gemini_nano_test',
+      );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(nanoChannel, (MethodCall call) async {
+            return 'Mountain\u202E\x07 ${'y' * 2500}';
+          });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(nanoChannel, null);
+      });
+
+      final GeminiNanoService nanoService = GeminiNanoService(
+        channel: nanoChannel,
+        isAndroidOverride: true,
+      );
+      final GeminiNanoDescriptionResult nanoRes = await nanoService
+          .describeImageFile('ignored.jpg');
+      expect(nanoRes.isSuccess, isTrue);
+      expect(nanoRes.description!.contains('\u202E'), isFalse);
+      expect(nanoRes.description!.contains('\x07'), isFalse);
+      expect(
+        nanoRes.description!.length,
+        lessThanOrEqualTo(Generator.maxCustomDescriptionChars),
+      );
     },
   );
 }

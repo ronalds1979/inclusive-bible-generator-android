@@ -113,3 +113,8 @@
 **Vulnerability:** `BibleHighlightService` (`lib/services/bible_highlight_service.dart`) used `File.exists()`, `readAsString()`, and `writeAsString()` without `hasSymbolicLinkInLineage()`, `followLinks: false`, or byte caps, and `loadTypography()` clamped `rawSize` without checking `rawSize.isFinite`.
 **Learning:** Hardening `OfflineBibleCache` left sibling local JSON persistence (`BibleHighlightService`) exposed to symlink redirection, unbounded JSON reads, and `NaN` font-size propagation (since `double.nan.clamp(...)` returns `NaN` in Dart).
 **Prevention:** Enforce `hasSymbolicLinkInLineage()`, `FileSystemEntity.type(..., followLinks: false)`, explicit JSON byte limits (`16 KB` typography / `512 KB` highlights), and `rawSize.isFinite` checks before `.clamp()`.
+
+## 2026-12-14 - Unsanitized Control & Bidi Chars in Live Alt-Text, Spoken Script & Gemini Nano Output
+**Vulnerability:** `_buildAudioAndTextTab()` (`lib/main.dart`) bypassed `Generator.generateTexts()` when rendering live alt-text/caption, `TtsService.buildSpokenScript()` (`lib/services/tts_service.dart`) left control/Bidi chars intact in narration transcripts and MP4 video captions, and `GeminiNanoService._invokeDescribe()` (`lib/services/gemini_nano_service.dart`) returned unbounded unsanitized model output.
+**Learning:** Sanitizing only `Generator.generateTexts()` leaves synchronous UI previews, clipboard copy buttons, TTS transcripts, MP4 caption muxing, and on-device AI descriptions exposed to pasted or generated Bidi/control-character payloads.
+**Prevention:** Share `Generator.generateTextsSync()` across live UI previews and async exports, and apply `Generator.sanitizeText()` with explicit caps inside `TtsService.buildSpokenScript()` and `GeminiNanoService._invokeDescribe()`.

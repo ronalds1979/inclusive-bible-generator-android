@@ -5850,26 +5850,15 @@ class _MyHomePageState extends State<MyHomePage> {
                 ],
               );
             }
-            final String description =
-                _activeImageDescription ??
-                generator.getLocaleString(
-                  lang,
-                  "default_description",
-                );
-            final String liveAltText = generator.getLocaleString(
+            // 🛡️ Sentinel: Route live alt-text and caption through Generator.generateTextsSync to strip control/Bidi chars and bound lengths
+            final Map<String, String> liveTexts = generator.generateTextsSync(
               lang,
-              "alt_text_template",
-              kwargs: {
-                "description": description,
-                "verse": verseText,
-                "reference": refText,
-              },
+              verseText,
+              refText,
+              customDescription: _activeImageDescription,
             );
-            final String liveCaption = generator.getLocaleString(
-              lang,
-              "caption_template",
-              kwargs: {"verse": verseText, "reference": refText},
-            );
+            final String liveAltText = liveTexts['altText'] ?? '';
+            final String liveCaption = liveTexts['caption'] ?? '';
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

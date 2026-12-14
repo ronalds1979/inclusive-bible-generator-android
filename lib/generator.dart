@@ -70,12 +70,12 @@ class Generator {
     return template;
   }
 
-  Future<Map<String, String>> generateTexts(
+  Map<String, String> generateTextsSync(
     String lang,
     String verse,
     String reference, {
     String? customDescription,
-  }) async {
+  }) {
     final String safeVerse = sanitizeText(verse, maxLength: maxVerseChars);
     final String safeReference = sanitizeText(
       reference,
@@ -105,5 +105,19 @@ class Generator {
       kwargs: {"verse": safeVerse, "reference": safeReference},
     );
     return {"altText": altText, "caption": caption};
+  }
+
+  Future<Map<String, String>> generateTexts(
+    String lang,
+    String verse,
+    String reference, {
+    String? customDescription,
+  }) async {
+    return generateTextsSync(
+      lang,
+      verse,
+      reference,
+      customDescription: customDescription,
+    );
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import '../generator.dart';
 
 /// Availability state of Android's on-device ML Kit GenAI Image Description
 /// API (powered by Gemini Nano via AICore).
@@ -125,7 +126,11 @@ class GeminiNanoService {
         'describeImage',
         arguments,
       );
-      final String trimmed = (result ?? '').trim();
+      // 🛡️ Sentinel: Sanitize on-device model output against control/Bidi chars and bound length
+      final String trimmed = Generator.sanitizeText(
+        result ?? '',
+        maxLength: Generator.maxCustomDescriptionChars,
+      ).trim();
       if (trimmed.isEmpty) {
         return const GeminiNanoDescriptionResult(errorCode: 'empty_result');
       }
