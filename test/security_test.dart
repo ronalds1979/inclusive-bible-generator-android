@@ -1121,4 +1121,54 @@ void main() {
       );
     },
   );
+
+  test(
+    'readSafeLocalTextFile and writeSafeLocalTextFile enforce size limits and reject symlinks',
+    () async {
+      final Directory tempDir = await Directory.systemTemp.createTemp(
+        'ibg_safe_json_',
+      );
+      try {
+        final String filePath = '${tempDir.path}/prefs.json';
+        expect(
+          await writeSafeLocalTextFile(filePath, '{"ok":true}', maxBytes: 64),
+          isTrue,
+        );
+        expect(
+          await readSafeLocalTextFile(filePath, maxBytes: 64),
+          equals('{"ok":true}'),
+        );
+        expect(await readSafeLocalTextFile(filePath, maxBytes: 4), isNull);
+        expect(
+          await writeSafeLocalTextFile(
+            filePath,
+            '{"pad":"${'a' * 100}"}',
+            maxBytes: 64,
+          ),
+          isFalse,
+        );
+        expect(await readSafeLocalTextFile(tempDir.path, maxBytes: 64), isNull);
+
+        final File target = File('${tempDir.path}/outside.json')
+          ..writeAsStringSync('{"outside":1}');
+        final Link linkFile = Link('${tempDir.path}/link_prefs.json');
+        try {
+          await linkFile.create(target.path);
+          expect(
+            await readSafeLocalTextFile(linkFile.path, maxBytes: 64),
+            isNull,
+          );
+          expect(
+            await writeSafeLocalTextFile(linkFile.path, '{"x":2}', maxBytes: 64),
+            isFalse,
+          );
+          expect(await target.readAsString(), equals('{"outside":1}'));
+        } on FileSystemException {
+          // Symlink creation may require elevation on Windows without Developer Mode.
+        }
+      } finally {
+        await tempDir.delete(recursive: true);
+      }
+    },
+  );
 }

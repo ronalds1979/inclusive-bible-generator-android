@@ -836,23 +836,23 @@ class _MyHomePageState extends State<MyHomePage> {
   Future<void> _loadPreferredBibleVersions() async {
     try {
       final dir = await getApplicationSupportDirectory();
-      final file = File('${dir.path}/preferred_bible_versions.json');
-      if (await file.exists()) {
-        final int fileLen = await file.length();
-        if (fileLen <= 0 || fileLen > 64 * 1024) return;
-        final dynamic decoded = jsonDecode(await file.readAsString());
-        if (decoded is Map) {
-          const Set<String> allowedLangs = {'pt', 'en', 'es'};
-          final Map<String, String> sanitized = {};
-          for (final entry in decoded.entries) {
-            final String key = entry.key.toString();
-            final String value = entry.value.toString();
-            if (allowedLangs.contains(key) && value.length <= 120) {
-              sanitized[key] = value;
-            }
+      final String? raw = await readSafeLocalTextFile(
+        '${dir.path}/preferred_bible_versions.json',
+        maxBytes: 64 * 1024,
+      );
+      if (raw == null) return;
+      final dynamic decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        const Set<String> allowedLangs = {'pt', 'en', 'es'};
+        final Map<String, String> sanitized = {};
+        for (final entry in decoded.entries) {
+          final String key = entry.key.toString();
+          final String value = Generator.sanitizeText(entry.value.toString(), maxLength: 120).trim();
+          if (allowedLangs.contains(key) && value.isNotEmpty) {
+            sanitized[key] = value;
           }
-          _preferredBibleVersions = sanitized;
         }
+        _preferredBibleVersions = sanitized;
       }
     } catch (e) {
       if (kDebugMode) {
@@ -868,8 +868,11 @@ class _MyHomePageState extends State<MyHomePage> {
     _preferredBibleVersions[langCode] = versionName;
     try {
       final dir = await getApplicationSupportDirectory();
-      final file = File('${dir.path}/preferred_bible_versions.json');
-      await file.writeAsString(jsonEncode(_preferredBibleVersions));
+      await writeSafeLocalTextFile(
+        '${dir.path}/preferred_bible_versions.json',
+        jsonEncode(_preferredBibleVersions),
+        maxBytes: 64 * 1024,
+      );
     } catch (e) {
       if (kDebugMode) {
         debugPrint("Error saving preferred Bible version: $e");
@@ -880,20 +883,20 @@ class _MyHomePageState extends State<MyHomePage> {
   Future<void> _loadAdvancedPreferences() async {
     try {
       final dir = await getApplicationSupportDirectory();
-      final file = File('${dir.path}/advanced_features.json');
-      if (await file.exists()) {
-        final int fileLen = await file.length();
-        if (fileLen <= 0 || fileLen > 16 * 1024) return;
-        final dynamic decoded = jsonDecode(await file.readAsString());
-        if (decoded is Map) {
-          _geminiNanoEnabled = decoded['gemini_nano_enabled'] == true;
-          _geminiHandoffEnabled = decoded['gemini_handoff_enabled'] == true;
-          _highContrastUiEnabled = decoded['high_contrast_ui'] == true;
-          _colorBlindUiEnabled = decoded['color_blind_ui'] == true;
-          _sermonModeEnabled = decoded['sermon_mode_enabled'] == true;
-          if (_highContrastUiEnabled) {
-            widget.onHighContrastChanged?.call(true);
-          }
+      final String? raw = await readSafeLocalTextFile(
+        '${dir.path}/advanced_features.json',
+        maxBytes: 16 * 1024,
+      );
+      if (raw == null) return;
+      final dynamic decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        _geminiNanoEnabled = decoded['gemini_nano_enabled'] == true;
+        _geminiHandoffEnabled = decoded['gemini_handoff_enabled'] == true;
+        _highContrastUiEnabled = decoded['high_contrast_ui'] == true;
+        _colorBlindUiEnabled = decoded['color_blind_ui'] == true;
+        _sermonModeEnabled = decoded['sermon_mode_enabled'] == true;
+        if (_highContrastUiEnabled) {
+          widget.onHighContrastChanged?.call(true);
         }
       }
     } catch (e) {
@@ -906,8 +909,8 @@ class _MyHomePageState extends State<MyHomePage> {
   Future<void> _saveAdvancedPreferences() async {
     try {
       final dir = await getApplicationSupportDirectory();
-      final file = File('${dir.path}/advanced_features.json');
-      await file.writeAsString(
+      await writeSafeLocalTextFile(
+        '${dir.path}/advanced_features.json',
         jsonEncode({
           'gemini_nano_enabled': _geminiNanoEnabled,
           'gemini_handoff_enabled': _geminiHandoffEnabled,
@@ -915,6 +918,7 @@ class _MyHomePageState extends State<MyHomePage> {
           'color_blind_ui': _colorBlindUiEnabled,
           'sermon_mode_enabled': _sermonModeEnabled,
         }),
+        maxBytes: 16 * 1024,
       );
     } catch (e) {
       if (kDebugMode) {
@@ -931,14 +935,14 @@ class _MyHomePageState extends State<MyHomePage> {
   Future<void> _loadTypographyStyle() async {
     try {
       final dir = await getApplicationSupportDirectory();
-      final file = File('${dir.path}/typography_style.json');
-      if (await file.exists()) {
-        final int fileLen = await file.length();
-        if (fileLen <= 0 || fileLen > 16 * 1024) return;
-        final dynamic decoded = jsonDecode(await file.readAsString());
-        if (decoded is Map) {
-          _textStyleNotifier.value = VerseTextStyleOptions.fromJson(decoded);
-        }
+      final String? raw = await readSafeLocalTextFile(
+        '${dir.path}/typography_style.json',
+        maxBytes: 16 * 1024,
+      );
+      if (raw == null) return;
+      final dynamic decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        _textStyleNotifier.value = VerseTextStyleOptions.fromJson(decoded);
       }
     } catch (e) {
       if (kDebugMode) {
@@ -950,8 +954,11 @@ class _MyHomePageState extends State<MyHomePage> {
   Future<void> _saveTypographyStyle(VerseTextStyleOptions style) async {
     try {
       final dir = await getApplicationSupportDirectory();
-      final file = File('${dir.path}/typography_style.json');
-      await file.writeAsString(jsonEncode(style.toJson()));
+      await writeSafeLocalTextFile(
+        '${dir.path}/typography_style.json',
+        jsonEncode(style.toJson()),
+        maxBytes: 16 * 1024,
+      );
     } catch (e) {
       if (kDebugMode) {
         debugPrint("Error saving typography style preferences: $e");

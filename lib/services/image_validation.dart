@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -124,4 +125,37 @@ bool isValidRasterImageBytes(Uint8List bytes) {
     return true;
   }
   return false;
+}
+
+/// Reads a regular, non-symlinked local UTF-8 text file within [maxBytes].
+Future<String?> readSafeLocalTextFile(String path, {required int maxBytes}) async {
+  try {
+    // 🛡️ Sentinel: Reject symlinks across ancestor lineage and non-regular files before reading
+    if (await hasSymbolicLinkInLineage(path)) return null;
+    if (await FileSystemEntity.type(path, followLinks: false) != FileSystemEntityType.file) {
+      return null;
+    }
+    final File file = File(path);
+    final int len = await file.length();
+    if (len <= 0 || len > maxBytes) return null;
+    return await file.readAsString();
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Writes UTF-8 [content] within [maxBytes] only when [path] is not a symlink or directory.
+Future<bool> writeSafeLocalTextFile(String path, String content, {required int maxBytes}) async {
+  try {
+    if (await hasSymbolicLinkInLineage(path)) return false;
+    final FileSystemEntityType type = await FileSystemEntity.type(path, followLinks: false);
+    if (type != FileSystemEntityType.notFound && type != FileSystemEntityType.file) {
+      return false;
+    }
+    if (utf8.encode(content).length > maxBytes) return false;
+    await File(path).writeAsString(content);
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
