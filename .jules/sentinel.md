@@ -118,3 +118,8 @@
 **Vulnerability:** `_buildAudioAndTextTab()` (`lib/main.dart`) bypassed `Generator.generateTexts()` when rendering live alt-text/caption, `TtsService.buildSpokenScript()` (`lib/services/tts_service.dart`) left control/Bidi chars intact in narration transcripts and MP4 video captions, and `GeminiNanoService._invokeDescribe()` (`lib/services/gemini_nano_service.dart`) returned unbounded unsanitized model output.
 **Learning:** Sanitizing only `Generator.generateTexts()` leaves synchronous UI previews, clipboard copy buttons, TTS transcripts, MP4 caption muxing, and on-device AI descriptions exposed to pasted or generated Bidi/control-character payloads.
 **Prevention:** Share `Generator.generateTextsSync()` across live UI previews and async exports, and apply `Generator.sanitizeText()` with explicit caps inside `TtsService.buildSpokenScript()` and `GeminiNanoService._invokeDescribe()`.
+
+## 2026-12-15 - Uncancelled Chunked HTTP Stream Subscriptions on Timeout
+**Vulnerability:** `GetBibleAPI._getBoundedResponse()` (`lib/getbible_api.dart`) cancelled the stream subscription on oversized `Content-Length`, but still used `await for` inside `.timeout(timeout)` for chunked responses.
+**Learning:** In Dart, `Future.timeout()` around an `await for` stream loop throws `TimeoutException` to the caller without cancelling the underlying `StreamSubscription`, leaving stalled HTTP sockets/streams open in the background.
+**Prevention:** Use an explicit `StreamSubscription` + `Completer` in `_getBoundedResponse()` and cancel the subscription in `finally` whenever the stream does not finish normally.
