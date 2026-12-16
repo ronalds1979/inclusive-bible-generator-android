@@ -2329,6 +2329,7 @@ class _MyHomePageState extends State<MyHomePage> {
     List<String> canonicalBooks,
   ) async {
     final TextEditingController searchController = TextEditingController();
+    final FocusNode searchFocusNode = FocusNode();
     // ⚡ Bolt: Precompute lowercase book titles once per modal open instead of 66x per keystroke
     final List<MapEntry<String, String>> indexedBooks = [
       for (final b in canonicalBooks) MapEntry(b, b.toLowerCase()),
@@ -2360,6 +2361,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     children: [
                       TextField(
                         controller: searchController,
+                        focusNode: searchFocusNode,
                         autofocus: true,
                         maxLength: 100,
                         decoration: InputDecoration(
@@ -2394,6 +2396,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                   onPressed: () {
                                     searchController.clear();
                                     setSheetState(() {});
+                                    searchFocusNode.requestFocus();
                                   },
                                 )
                               : null,
@@ -2411,12 +2414,14 @@ class _MyHomePageState extends State<MyHomePage> {
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(
-                                          Icons.search_off,
-                                          size: 40,
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onSurfaceVariant,
+                                        ExcludeSemantics(
+                                          child: Icon(
+                                            Icons.search_off,
+                                            size: 40,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
+                                          ),
                                         ),
                                         const SizedBox(height: 12),
                                         Text(
@@ -2438,10 +2443,13 @@ class _MyHomePageState extends State<MyHomePage> {
                                             onPressed: () {
                                               searchController.clear();
                                               setSheetState(() {});
+                                              searchFocusNode.requestFocus();
                                             },
-                                            icon: const Icon(
-                                              Icons.clear,
-                                              size: 18,
+                                            icon: const ExcludeSemantics(
+                                              child: Icon(
+                                                Icons.clear,
+                                                size: 18,
+                                              ),
                                             ),
                                             label: Text(
                                               generator.getLocaleString(
@@ -2541,6 +2549,7 @@ class _MyHomePageState extends State<MyHomePage> {
         );
       },
     );
+    searchFocusNode.dispose();
     searchController.dispose();
   }
 
