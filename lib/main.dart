@@ -589,10 +589,11 @@ class _MyHomePageState extends State<MyHomePage> {
         widget.geminiHandoffService ?? const GeminiHandoffService();
     voiceVerseService = widget.voiceVerseService ?? const VoiceVerseService();
     contrastSampler = widget.contrastSampler ?? const ContrastSampler();
+    // ⚡ Bolt: Keep _imageDescriptionController out of _previewListenable so typing in
+    // Custom Image Description does not rebuild VersePreviewCard, TTS transcript, or Share button.
     _previewListenable = Listenable.merge([
       referenceController,
       verseController,
-      _imageDescriptionController,
     ]);
     _contrastListenable = Listenable.merge([
       _backgroundDimNotifier,
@@ -605,6 +606,7 @@ class _MyHomePageState extends State<MyHomePage> {
       _previewListenable,
       _contrastListenable,
       _fontSizeNotifier,
+      _imageDescriptionController,
     ]);
     _selectedPresetColorArgbNotifier = ValueNotifier<int?>(
       _matchPresetColorArgb(_fontColorNotifier.value),
@@ -5863,18 +5865,18 @@ class _MyHomePageState extends State<MyHomePage> {
               );
             }
             // 🛡️ Sentinel: Route live alt-text and caption through Generator.generateTextsSync to strip control/Bidi chars and bound lengths
-            final Map<String, String> liveTexts = generator.generateTextsSync(
+            final Map<String, String> baseLiveTexts = generator.generateTextsSync(
               lang,
               verseText,
               refText,
-              customDescription: _activeImageDescription,
             );
-            final String liveAltText = liveTexts['altText'] ?? '';
-            final String liveCaption = liveTexts['caption'] ?? '';
+            final bool hasAltTextTemplate =
+                (baseLiveTexts['altText'] ?? '').isNotEmpty;
+            final String liveCaption = baseLiveTexts['caption'] ?? '';
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (liveAltText.isNotEmpty) ...[
+                if (hasAltTextTemplate) ...[
                   const SizedBox(height: 16),
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: _imageDescriptionController,
@@ -5934,81 +5936,106 @@ class _MyHomePageState extends State<MyHomePage> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  SelectableText(liveAltText),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 48),
-                        ),
-                        onPressed: () =>
-                            _copyToClipboard(liveAltText, fieldKey: "alt"),
-                        icon: Icon(
-                          _copiedField == "alt" ? Icons.check : Icons.copy,
-                          size: 16,
-                          color: _copiedField == "alt"
-                              ? _successColor(context)
-                              : null,
-                        ),
-                        label: Text(
-                          generator.getLocaleString(
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _imageDescriptionController,
+                    builder: (context, _, _) {
+                      final String liveAltText =
+                          generator.generateTextsSync(
                             lang,
-                            _copiedField == "alt"
-                                ? "copied_btn"
-                                : "copy_alt_text_btn",
-                          ),
-                        ),
-                      ),
-                      if (_geminiNanoAvailability.isCompatible &&
-                          _geminiNanoEnabled)
-                        FilledButton.tonalIcon(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 48),
-                          ),
-                          onPressed: _isDescribingImage
-                              ? null
-                              : _describeCurrentBackgroundWithGeminiNano,
-                          icon: _isDescribingImage
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
+                            verseText,
+                            refText,
+                            customDescription: _activeImageDescription,
+                          )['altText'] ??
+                          '';
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SelectableText(liveAltText),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 48),
+                                ),
+                                onPressed: () => _copyToClipboard(
+                                  liveAltText,
+                                  fieldKey: "alt",
+                                ),
+                                icon: Icon(
+                                  _copiedField == "alt"
+                                      ? Icons.check
+                                      : Icons.copy,
+                                  size: 16,
+                                  color: _copiedField == "alt"
+                                      ? _successColor(context)
+                                      : null,
+                                ),
+                                label: Text(
+                                  generator.getLocaleString(
+                                    lang,
+                                    _copiedField == "alt"
+                                        ? "copied_btn"
+                                        : "copy_alt_text_btn",
                                   ),
-                                )
-                              : const Icon(Icons.auto_awesome, size: 18),
-                          label: Text(
-                            generator.getLocaleString(
-                              lang,
-                              "gemini_nano_describe_btn",
-                            ),
+                                ),
+                              ),
+                              if (_geminiNanoAvailability.isCompatible &&
+                                  _geminiNanoEnabled)
+                                FilledButton.tonalIcon(
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size(0, 48),
+                                  ),
+                                  onPressed: _isDescribingImage
+                                      ? null
+                                      : _describeCurrentBackgroundWithGeminiNano,
+                                  icon: _isDescribingImage
+                                      ? const SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.auto_awesome,
+                                          size: 18,
+                                        ),
+                                  label: Text(
+                                    generator.getLocaleString(
+                                      lang,
+                                      "gemini_nano_describe_btn",
+                                    ),
+                                  ),
+                                ),
+                              if (_geminiNanoAvailability.isCompatible &&
+                                  _geminiNanoEnabled &&
+                                  _onDeviceImageDescription != null)
+                                TextButton.icon(
+                                  style: TextButton.styleFrom(
+                                    minimumSize: const Size(0, 48),
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _onDeviceImageDescription = null;
+                                      _imageDescriptionController.clear();
+                                    });
+                                  },
+                                  icon: const Icon(Icons.refresh, size: 16),
+                                  label: Text(
+                                    generator.getLocaleString(
+                                      lang,
+                                      "gemini_nano_clear_btn",
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
-                        ),
-                      if (_geminiNanoAvailability.isCompatible &&
-                          _geminiNanoEnabled &&
-                          _onDeviceImageDescription != null)
-                        TextButton.icon(
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(0, 48),
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _onDeviceImageDescription = null;
-                              _imageDescriptionController.clear();
-                            });
-                          },
-                          icon: const Icon(Icons.refresh, size: 16),
-                          label: Text(
-                            generator.getLocaleString(
-                              lang,
-                              "gemini_nano_clear_btn",
-                            ),
-                          ),
-                        ),
-                    ],
+                        ],
+                      );
+                    },
                   ),
                 ],
                 if (liveCaption.isNotEmpty) ...[
