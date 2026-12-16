@@ -922,6 +922,58 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'Book/chapter sheet exposes semantic labels on chapter tiles and avoids bottom nav overflow at 2x text scale',
+      (WidgetTester tester) async {
+        await tester.runAsync(() async {
+          await tester.pumpWidget(
+            MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+              child: MyApp(
+                ttsService: _FakeChapterTtsService(),
+                highlightService: _MemoryBibleHighlightService(),
+                offlineBibleCache: _MemoryOfflineBibleCache(),
+                chapterFetcherOverride: ({
+                  required String bibleId,
+                  required int bookNr,
+                  required int chapter,
+                  required String lang,
+                }) async => const {16: 'For God so loved the world.'},
+              ),
+            ),
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        });
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.byKey(const Key('bible_book_chapter_button')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).last, 'John');
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, 'John'));
+        await tester.pumpAndSettle();
+
+        final Finder ch3 = find.descendant(
+          of: find.byType(GridView),
+          matching: find.bySemanticsLabel('John 3'),
+        );
+        expect(ch3, findsOneWidget);
+        expect(
+          tester.getSemantics(ch3),
+          matchesSemantics(
+            label: 'John 3',
+            isButton: true,
+            isSelected: true,
+            isFocusable: true,
+            hasSelectedState: true,
+            hasTapAction: true,
+            hasFocusAction: true,
+          ),
+        );
+      },
+    );
   });
 }
 

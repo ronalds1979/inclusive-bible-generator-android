@@ -970,10 +970,13 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    chosenName,
-                                    style: textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w700,
+                                  Semantics(
+                                    header: true,
+                                    child: Text(
+                                      chosenName,
+                                      style: textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
                                   Text(
@@ -1002,25 +1005,32 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                               final int ch = index + 1;
                               final bool isCurrent =
                                   chosenBook == _bookNr && ch == _chapter;
-                              return Material(
-                                color: isCurrent
-                                    ? colors.primary
-                                    : colors.surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(12),
-                                child: InkWell(
+                              return Semantics(
+                                button: true,
+                                selected: isCurrent,
+                                label: '$chosenName $ch',
+                                child: Material(
+                                  color: isCurrent
+                                      ? colors.primary
+                                      : colors.surfaceContainerHighest,
                                   borderRadius: BorderRadius.circular(12),
-                                  onTap: () {
-                                    Navigator.of(sheetContext).pop();
-                                    _navigateTo(chosenBook, ch);
-                                  },
-                                  child: Center(
-                                    child: Text(
-                                      '$ch',
-                                      style: textTheme.titleSmall?.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                        color: isCurrent
-                                            ? colors.onPrimary
-                                            : colors.onSurface,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(12),
+                                    onTap: () {
+                                      Navigator.of(sheetContext).pop();
+                                      _navigateTo(chosenBook, ch);
+                                    },
+                                    child: Center(
+                                      child: ExcludeSemantics(
+                                        child: Text(
+                                          '$ch',
+                                          style: textTheme.titleSmall?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                            color: isCurrent
+                                                ? colors.onPrimary
+                                                : colors.onSurface,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1187,11 +1197,14 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                                       4,
                                       6,
                                     ),
-                                    child: Text(
-                                      _t('bible_old_testament'),
-                                      style: textTheme.labelMedium?.copyWith(
-                                        color: colors.primary,
-                                        fontWeight: FontWeight.w700,
+                                    child: Semantics(
+                                      header: true,
+                                      child: Text(
+                                        _t('bible_old_testament'),
+                                        style: textTheme.labelMedium?.copyWith(
+                                          color: colors.primary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1203,11 +1216,14 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                                       4,
                                       6,
                                     ),
-                                    child: Text(
-                                      _t('bible_new_testament'),
-                                      style: textTheme.labelMedium?.copyWith(
-                                        color: colors.primary,
-                                        fontWeight: FontWeight.w700,
+                                    child: Semantics(
+                                      header: true,
+                                      child: Text(
+                                        _t('bible_new_testament'),
+                                        style: textTheme.labelMedium?.copyWith(
+                                          color: colors.primary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1291,10 +1307,13 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        _t('bible_version_sheet_title'),
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          _t('bible_version_sheet_title'),
+                          style: textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -2780,31 +2799,45 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     if (prevTarget != null)
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(48, 48),
+                      Flexible(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                          ),
+                          onPressed: () =>
+                              _navigateTo(prevTarget.bookNr, prevTarget.chapter),
+                          icon: const ExcludeSemantics(
+                            child: Icon(Icons.chevron_left_rounded),
+                          ),
+                          label: Text(
+                            _t('bible_prev_chapter'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        onPressed: () =>
-                            _navigateTo(prevTarget.bookNr, prevTarget.chapter),
-                        icon: const ExcludeSemantics(
-                          child: Icon(Icons.chevron_left_rounded),
-                        ),
-                        label: Text(_t('bible_prev_chapter')),
                       )
                     else
                       const SizedBox.shrink(),
+                    if (prevTarget != null && nextTarget != null)
+                      const SizedBox(width: 12),
                     if (nextTarget != null)
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(48, 48),
+                      Flexible(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                          ),
+                          onPressed: () =>
+                              _navigateTo(nextTarget.bookNr, nextTarget.chapter),
+                          icon: const ExcludeSemantics(
+                            child: Icon(Icons.chevron_right_rounded),
+                          ),
+                          iconAlignment: IconAlignment.end,
+                          label: Text(
+                            _t('bible_next_chapter'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        onPressed: () =>
-                            _navigateTo(nextTarget.bookNr, nextTarget.chapter),
-                        icon: const ExcludeSemantics(
-                          child: Icon(Icons.chevron_right_rounded),
-                        ),
-                        iconAlignment: IconAlignment.end,
-                        label: Text(_t('bible_next_chapter')),
                       )
                     else
                       const SizedBox.shrink(),
