@@ -1232,4 +1232,64 @@ void main() {
       }
     },
   );
+
+  test(
+    'TtsService rejects symlinked audio output dirs and sanitizes speakUtterance text',
+    () async {
+      final List<String> spokenTexts = <String>[];
+      const MethodChannel ttsChannel = MethodChannel('flutter_tts');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(ttsChannel, (MethodCall call) async {
+            if (call.method == 'speak') {
+              spokenTexts.add('${call.arguments}');
+            }
+            return 1;
+          });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(ttsChannel, null);
+      });
+
+      final TtsService tts = TtsService(isAndroidOverride: true);
+      final bool spoke = await tts.speakUtterance(
+        text: 'Grace\u202E\x07 and peace ${'x' * 5200}',
+        lang: 'en',
+        gender: 'Female',
+        configureVoice: false,
+      );
+      expect(spoke, isTrue);
+      expect(spokenTexts, hasLength(1));
+      expect(spokenTexts.first.contains('\u202E'), isFalse);
+      expect(spokenTexts.first.contains('\x07'), isFalse);
+      expect(spokenTexts.first.length, lessThanOrEqualTo(Generator.maxVerseChars));
+
+      final Directory tempDir = await Directory.systemTemp.createTemp(
+        'ibg_tts_sec_',
+      );
+      try {
+        final Directory realDir = Directory('${tempDir.path}/real')..createSync();
+        final Link linkDir = Link('${tempDir.path}/linked');
+        try {
+          await linkDir.create(realDir.path);
+          final TtsService linkedTts = TtsService(
+            isAndroidOverride: true,
+            tempDirProvider: () async => Directory(linkDir.path),
+          );
+          expect(
+            await linkedTts.generateAudio(
+              verse: 'God is love',
+              reference: '1 John 4:8',
+              lang: 'en',
+              gender: 'Female',
+            ),
+            isNull,
+          );
+        } on FileSystemException {
+          // Symlink creation may require elevation on Windows without Developer Mode.
+        }
+      } finally {
+        await tempDir.delete(recursive: true);
+      }
+    },
+  );
 }

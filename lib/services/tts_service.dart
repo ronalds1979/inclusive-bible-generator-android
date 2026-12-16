@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 import '../generator.dart';
+import 'image_validation.dart';
 import 'temp_file_cleanup.dart';
 
 class TtsVoiceSelection {
@@ -58,6 +59,7 @@ class TtsService {
 
   /// Minimum WAV byte length (44-byte RIFF/WAVE header + at least 1 audio byte).
   static const int _minValidWavBytes = 44;
+  static const int maxValidWavBytes = 50 * 1024 * 1024;
 
   /// Guard timeout for Android `synthesizeToFile` when the engine fails silently.
   static const Duration _synthTimeout = Duration(seconds: 20);
@@ -502,17 +504,27 @@ class TtsService {
   }
 
   static Future<bool> _isValidAudioFile(String path) async {
-    final File file = File(path);
-    if (!await file.exists()) return false;
-    final int length = await file.length();
-    return length > _minValidWavBytes;
+    try {
+      // 🛡️ Sentinel: Reject symlinks across ancestor lineage, non-regular files, and oversized WAV outputs
+      if (await hasSymbolicLinkInLineage(path)) return false;
+      if (await FileSystemEntity.type(path, followLinks: false) !=
+          FileSystemEntityType.file) {
+        return false;
+      }
+      final int length = await File(path).length();
+      return length > _minValidWavBytes && length <= maxValidWavBytes;
+    } catch (_) {
+      return false;
+    }
   }
 
   static Future<void> _deleteFileQuietly(String path) async {
     try {
-      final File file = File(path);
-      if (await file.exists()) {
-        await file.delete();
+      // 🛡️ Sentinel: Never delete through symlinked paths or directories
+      if (await hasSymbolicLinkInLineage(path)) return;
+      if (await FileSystemEntity.type(path, followLinks: false) ==
+          FileSystemEntityType.file) {
+        await File(path).delete();
       }
     } catch (_) {}
   }
@@ -630,7 +642,8 @@ class TtsService {
 
       final int timestamp = DateTime.now().millisecondsSinceEpoch;
       final String fullPath = "${dir.path}/verse_audio_$timestamp.wav";
-      if (await _synthesizeToFileSafely(textToRead, fullPath)) {
+      if (!await hasSymbolicLinkInLineage(fullPath) &&
+          await _synthesizeToFileSafely(textToRead, fullPath)) {
         return fullPath;
       }
       await _deleteFileQuietly(fullPath);
@@ -648,7 +661,8 @@ class TtsService {
         );
         final String fallbackPath =
             "${dir.path}/verse_audio_${timestamp}_fallback.wav";
-        if (await _synthesizeToFileSafely(textToRead, fallbackPath)) {
+        if (!await hasSymbolicLinkInLineage(fallbackPath) &&
+            await _synthesizeToFileSafely(textToRead, fallbackPath)) {
           return fallbackPath;
         }
         await _deleteFileQuietly(fallbackPath);
@@ -670,7 +684,11 @@ class TtsService {
     double? speechRate,
     bool configureVoice = true,
   }) async {
-    final String cleaned = text.trim();
+    // 🛡️ Sentinel: Strip C0/C1 control and Unicode Bidi chars and bound length before speaking
+    final String cleaned = Generator.sanitizeText(
+      text,
+      maxLength: Generator.maxVerseChars,
+    ).trim();
     if (cleaned.isEmpty) return false;
     try {
       if (configureVoice) {
