@@ -1,6 +1,6 @@
-# Release Notes — v1.3.1 (9)
+# Release Notes — v1.3.2 (10)
 
-Changes since **v1.2.0 (7)**.
+First production release. Includes all changes since **v1.2.0 (7)**, plus the v1.3.2 (10) fixes listed below.
 
 ---
 
@@ -10,30 +10,49 @@ Copy and paste directly into Google Play Console → **Open testing** / **Produc
 
 ```xml
 <en-US>
-• New Accessible Bible Reader tab with appearance controls & Male/Female voice audio
-• Sermon Mode silence toggle & refreshed Inclusive Bible editorial header
-• Cleaner 2-tab (Bible / Share) navigation with 4-step Share workflow
-• Synced captions on exported MP4 videos & fixed TTS audio sharing
-• Streamlined style presets, font options & collapsible Style categories
-• Faster chapter loading, Bible Reader search accessibility & offline cache security hardening
+• New accessible Bible Reader with appearance controls & Male/Female voices
+• Sermon Mode silence toggle & refreshed Inclusive Bible header
+• Cleaner Bible / Share navigation with a 4-step Share flow
+• Synced captions on MP4 videos & fixed TTS audio sharing
+• Simpler style presets, fonts & collapsible Style options
+• Faster loading, better screen-reader support & security hardening
 </en-US>
 <es-ES>
-• Nueva pestaña Lector Bíblico accesible con controles visuales y voz Masculina/Femenina
-• Modo Sermón para silenciar audio y encabezado editorial de Inclusive Bible
-• Navegación clara en 2 pestañas (Biblia / Compartir) con flujo de 4 pasos
-• Subtítulos sincronizados en videos MP4 y corrección al compartir audio TTS
-• Presets, fuentes y categorías de Estilo simplificados y desplegables
-• Carga más rápida, búsqueda accesible y caché sin conexión reforzada
+• Nuevo Lector Bíblico accesible con controles visuales y voz Masculina/Femenina
+• Modo Sermón para silenciar audio y nuevo encabezado Inclusive Bible
+• Navegación Biblia / Compartir con flujo de 4 pasos
+• Subtítulos sincronizados en MP4 y corrección del audio TTS
+• Presets, fuentes y opciones de Estilo simplificados
+• Carga más rápida, mejor accesibilidad y más seguridad
 </es-ES>
 <pt-BR>
-• Nova aba Leitor Bíblico acessível com controles visuais e voz Masculina/Feminina
-• Modo Sermão para silenciar áudio e cabeçalho editorial Inclusive Bible
-• Navegação em 2 abas (Bíblia / Compartilhar) com fluxo em 4 etapas
-• Legendas sincronizadas em vídeos MP4 e correção ao compartilhar áudio TTS
-• Presets, fontes e categorias de Estilo simplificados e recolhíveis
-• Carregamento mais rápido, busca acessível e cache offline reforçado
+• Novo Leitor Bíblico acessível com controles visuais e voz Masculina/Feminina
+• Modo Sermão para silenciar áudio e novo cabeçalho Inclusive Bible
+• Navegação Bíblia / Compartilhar com fluxo em 4 etapas
+• Legendas sincronizadas em MP4 e correção do áudio TTS
+• Presets, fontes e opções de Estilo simplificados
+• Carregamento mais rápido, melhor acessibilidade e mais segurança
 </pt-BR>
 ```
+
+---
+
+## What's new in v1.3.2 (10) (since v1.3.1 (9))
+
+**Accessibility**
+- Bible Reader sheets now have semantic labels and headings, and the bottom nav no longer overflows at 2× text size.
+- Audio previous/next buttons are disabled at the start and end of a chapter.
+- Typography sheet sliders now announce their values correctly, and Dyslexia mode keeps its minimum size in sync.
+- Book Search puts the cursor back in the search box, and screen readers skip decorative icons.
+
+**Performance**
+- The hidden Bible Reader tab no longer rebuilds needlessly, and Creator step tabs load only when opened.
+- The image description no longer rebuilds the whole preview.
+
+**Security**
+- Stalled or oversized HTTP downloads are cancelled when they time out.
+- Saved settings files are protected against symlinks and oversized files.
+- TTS audio files are now strictly validated: file paths are checked, WAV headers stay within size limits, and spoken text is sanitized.
 
 ---
 
