@@ -80,3 +80,7 @@
 **Learning:** Even with `_creatorTabVisited` gating the Creator workspace, opening Share eagerly built all 4 Creator step tabs (`Verse`, `Background`, `Style`, `Audio & Text`) inside `IndexedStack`, and every `_MyHomePageState.setState()` in Creator mode recreated `BibleReaderTab` with 4 inline closures—forcing `didUpdateWidget` and full offstage `BibleReaderTab` rebuilds across ~20 mounted verse tiles.
 **Action:** Memoize `BibleReaderTab` in `_buildBibleReaderWorkspace()` keyed by its input record with method tear-offs so `Element.updateChild` short-circuits in O(1), and track `_visitedCreatorSteps` so unvisited Creator tabs render `const SizedBox.shrink()` until opened. Cut Share-open benchmark from `860 ms` to `626 ms` (-27.2%) and 20 Creator aspect-ratio toggles from `1777 ms` to `1406 ms` (-20.9%).
 
+## 2026-12-23 - Use `MediaQuery.disableAnimationsOf(context)` in `BibleReaderTabState.build()`
+**Learning:** Calling `MediaQuery.of(context).disableAnimations` inside `BibleReaderTabState.build()` subscribes `BibleReaderTabState` to the entire `MediaQueryData` (including `viewInsets`), causing 60–120Hz keyboard show/hide animations in Creator mode to rebuild the offstage `BibleReaderTab` and bypass `_buildBibleReaderWorkspace` memoization.
+**Action:** Use `MediaQuery.disableAnimationsOf(context)` instead of `MediaQuery.of(context).disableAnimations` in `BibleReaderTabState` so `BibleReaderTab` never subscribes to `viewInsets`, `size`, or `padding` changes.
+
