@@ -337,6 +337,7 @@ class _MyHomePageState extends State<MyHomePage> {
   final TextEditingController _imageDescriptionController =
       TextEditingController();
   final FocusNode _imageDescriptionFocusNode = FocusNode();
+  final FocusNode _referenceFocusNode = FocusNode();
   final FocusNode _verseFocusNode = FocusNode();
   final GlobalKey _typographySectionKey = GlobalKey();
   final GlobalKey _contrastSectionKey = GlobalKey();
@@ -636,6 +637,7 @@ class _MyHomePageState extends State<MyHomePage> {
     _spokenWordRangeNotifier.dispose();
     _imageDescriptionController.dispose();
     _imageDescriptionFocusNode.dispose();
+    _referenceFocusNode.dispose();
     _verseFocusNode.dispose();
     _typographyController.dispose();
     _contrastController.dispose();
@@ -2996,6 +2998,7 @@ class _MyHomePageState extends State<MyHomePage> {
           builder: (context, value, child) {
             return TextField(
               controller: referenceController,
+              focusNode: _referenceFocusNode,
               maxLength: 50,
               textInputAction: TextInputAction.search,
               textCapitalization: TextCapitalization.words,
@@ -3051,7 +3054,10 @@ class _MyHomePageState extends State<MyHomePage> {
                               lang,
                               "clear_reference_tooltip",
                             ),
-                            onPressed: referenceController.clear,
+                            onPressed: () {
+                              referenceController.clear();
+                              _referenceFocusNode.requestFocus();
+                            },
                           ),
                         ],
                       )
@@ -3090,7 +3096,10 @@ class _MyHomePageState extends State<MyHomePage> {
                           lang,
                           "clear_verse_tooltip",
                         ),
-                        onPressed: verseController.clear,
+                        onPressed: () {
+                          verseController.clear();
+                          _verseFocusNode.requestFocus();
+                        },
                       )
                     : null,
               ),
@@ -5929,6 +5938,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                       _onDeviceImageDescription = null;
                                       _imageDescriptionController.clear();
                                     });
+                                    _imageDescriptionFocusNode.requestFocus();
                                   },
                                 )
                               : null,
@@ -6031,6 +6041,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                       _onDeviceImageDescription = null;
                                       _imageDescriptionController.clear();
                                     });
+                                    _imageDescriptionFocusNode.requestFocus();
                                   },
                                   icon: const Icon(Icons.refresh, size: 16),
                                   label: Text(

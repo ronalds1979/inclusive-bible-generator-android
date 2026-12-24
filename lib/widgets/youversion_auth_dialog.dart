@@ -26,6 +26,7 @@ class YouVersionAuthDialog extends StatefulWidget {
 
 class _YouVersionAuthDialogState extends State<YouVersionAuthDialog> {
   late final TextEditingController _keyController;
+  final FocusNode _keyFocusNode = FocusNode();
   bool _obscure = true;
   bool _pastedFromClipboard = false;
   bool _clipboardEmpty = false;
@@ -39,6 +40,7 @@ class _YouVersionAuthDialogState extends State<YouVersionAuthDialog> {
 
   @override
   void dispose() {
+    _keyFocusNode.dispose();
     _keyController.dispose();
     super.dispose();
   }
@@ -208,6 +210,7 @@ class _YouVersionAuthDialogState extends State<YouVersionAuthDialog> {
                 );
                 return TextField(
                   controller: _keyController,
+                  focusNode: _keyFocusNode,
                   obscureText: _obscure,
                   enableSuggestions: false,
                   autocorrect: false,
@@ -250,6 +253,7 @@ class _YouVersionAuthDialogState extends State<YouVersionAuthDialog> {
                                 ? null
                                 : () {
                                     _keyController.clear();
+                                    _keyFocusNode.requestFocus();
                                   },
                           ),
                         IconButton(
