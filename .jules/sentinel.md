@@ -128,3 +128,8 @@
 **Vulnerability:** `TtsService._isValidAudioFile()`, `_deleteFileQuietly()`, and `generateAudio()` (`lib/services/tts_service.dart`) used `File.exists()`, `File.length()`, and `File.delete()` without `hasSymbolicLinkInLineage()`, `followLinks: false`, or an upper WAV byte bound, and `speakUtterance()` passed unsanitized/unbounded text to `FlutterTts.speak()`.
 **Learning:** Securing `TtsService.buildSpokenScript()` and `MediaExportService` left direct chapter-narration utterances (`speakUtterance`) and temporary TTS WAV synthesis/cleanup paths (`generateAudio`, `_deleteFileQuietly`) without symlink lineage or size guards.
 **Prevention:** Enforce `hasSymbolicLinkInLineage()`, `FileSystemEntity.type(..., followLinks: false)`, `maxValidWavBytes` (`50 MB`), and `Generator.sanitizeText(..., maxLength: Generator.maxVerseChars)` across `TtsService`.
+
+## 2026-12-24 - Symlinked Directory Root Traversal in pruneTransientFiles
+**Vulnerability:** `pruneTransientFiles()` (`lib/services/temp_file_cleanup.dart`) called `dir.exists()` and `dir.list(followLinks: false)` without checking `hasSymbolicLinkInLineage(dir.path)` or `FileSystemEntityType.directory`, and `TtsService.generateAudio()` invoked `pruneTransientFiles(dir)` before checking `hasSymbolicLinkInLineage(dir.path)`.
+**Learning:** Dart's `dir.list(followLinks: false)` only suppresses link-following for child entries inside `dir`, not for a symlinked `dir` root or ancestor directory itself.
+**Prevention:** Always verify `hasSymbolicLinkInLineage(dir.path)` and `FileSystemEntity.type(dir.path, followLinks: false) == FileSystemEntityType.directory` before calling `dir.list()` or deleting transient files.

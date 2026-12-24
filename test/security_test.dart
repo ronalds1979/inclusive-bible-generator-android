@@ -110,6 +110,25 @@ void main() {
         expect(await excludedOldFile.exists(), isTrue);
         expect(await freshFile.exists(), isTrue);
         expect(await unrelatedFile.exists(), isTrue);
+
+        // Symlinked directory root must not traverse or delete files in target
+        final Directory targetDir = Directory('${tempDir.path}/target_real')
+          ..createSync();
+        final File targetOldFile = File('${targetDir.path}/verse_old.png')
+          ..writeAsBytesSync([1, 2, 3]);
+        await targetOldFile.setLastModified(twoHoursAgo);
+        final Link linkDir = Link('${tempDir.path}/linked_dir');
+        try {
+          await linkDir.create(targetDir.path);
+          await pruneTransientFiles(
+            Directory(linkDir.path),
+            prefix: 'verse_',
+            suffix: '.png',
+          );
+          expect(await targetOldFile.exists(), isTrue);
+        } on FileSystemException {
+          // Symlink creation may require elevation on Windows without Developer Mode.
+        }
       } finally {
         await tempDir.delete(recursive: true);
       }

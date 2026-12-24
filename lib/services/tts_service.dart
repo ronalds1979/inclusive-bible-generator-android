@@ -629,6 +629,9 @@ class TtsService {
       }
 
       final Directory dir = await (_tempDirProvider ?? getTemporaryDirectory)();
+      if (await hasSymbolicLinkInLineage(dir.path)) {
+        return null;
+      }
       await pruneTransientFiles(dir, prefix: 'verse_audio_', suffix: '.wav');
 
       final double resolvedRate =

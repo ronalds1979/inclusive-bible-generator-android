@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'image_validation.dart';
+
 String _normalizePath(String path) {
   final String normalized = path.replaceAll('\\', '/');
   return Platform.isWindows ? normalized.toLowerCase() : normalized;
@@ -15,7 +17,12 @@ Future<void> pruneTransientFiles(
   String? excludePath,
 }) async {
   try {
-    if (!await dir.exists()) return;
+    // 🛡️ Sentinel: Reject symlinked/UNC temp directories before listing or deleting transient files
+    if (await hasSymbolicLinkInLineage(dir.path)) return;
+    if (await FileSystemEntity.type(dir.path, followLinks: false) !=
+        FileSystemEntityType.directory) {
+      return;
+    }
     final String? normalizedExclude = excludePath != null
         ? _normalizePath(excludePath)
         : null;
@@ -23,6 +30,10 @@ Future<void> pruneTransientFiles(
     // 🛡️ Sentinel: Disable symlink following during transient file cleanup so links inside temp cannot redirect deletions
     await for (final FileSystemEntity entity in dir.list(followLinks: false)) {
       if (entity is! File) continue;
+      if (await FileSystemEntity.type(entity.path, followLinks: false) !=
+          FileSystemEntityType.file) {
+        continue;
+      }
       if (normalizedExclude != null &&
           _normalizePath(entity.path) == normalizedExclude) {
         continue;
