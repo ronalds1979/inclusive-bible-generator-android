@@ -1,6 +1,6 @@
-# Release Notes — v1.3.2 (10)
+# Release Notes — v1.3.3 (11)
 
-First production release. Includes all changes since **v1.2.0 (7)**, plus the v1.3.2 (10) fixes listed below.
+Includes Android 15+ edge-to-edge support, AGP 9 / R8 optimized resource shrinking, plus accessibility, performance, and security improvements since **v1.3.2 (10)**.
 
 ---
 
@@ -10,30 +10,42 @@ Copy and paste directly into Google Play Console → **Open testing** / **Produc
 
 ```xml
 <en-US>
-• New accessible Bible Reader with appearance controls & Male/Female voices
-• Sermon Mode silence toggle & refreshed Inclusive Bible header
-• Cleaner Bible / Share navigation with a 4-step Share flow
-• Synced captions on MP4 videos & fixed TTS audio sharing
-• Simpler style presets, fonts & collapsible Style options
-• Faster loading, better screen-reader support & security hardening
+• Improved edge-to-edge display across Android versions
+• Better memory & performance via AGP 9 and R8 optimized resource shrinking
+• Smoother Creator preview and keyboard animations
+• Restored input focus when clearing text fields
+• Strengthened security against symlinked directory traversal
 </en-US>
 <es-ES>
-• Nuevo Lector Bíblico accesible con controles visuales y voz Masculina/Femenina
-• Modo Sermón para silenciar audio y nuevo encabezado Inclusive Bible
-• Navegación Biblia / Compartir con flujo de 4 pasos
-• Subtítulos sincronizados en MP4 y corrección del audio TTS
-• Presets, fuentes y opciones de Estilo simplificados
-• Carga más rápida, mejor accesibilidad y más seguridad
+• Mejora de la pantalla de borde a borde en versiones de Android
+• Mejor memoria y rendimiento con AGP 9 y reducción optimizada de recursos R8
+• Vista previa del Creador y animaciones de teclado más fluidas
+• Foco restaurado al limpiar campos de texto
+• Mayor seguridad frente a rutas con enlaces simbólicos
 </es-ES>
 <pt-BR>
-• Novo Leitor Bíblico acessível com controles visuais e voz Masculina/Feminina
-• Modo Sermão para silenciar áudio e novo cabeçalho Inclusive Bible
-• Navegação Bíblia / Compartilhar com fluxo em 4 etapas
-• Legendas sincronizadas em MP4 e correção do áudio TTS
-• Presets, fontes e opções de Estilo simplificados
-• Carregamento mais rápido, melhor acessibilidade e mais segurança
+• Melhoria na exibição de ponta a ponta entre versões do Android
+• Melhor uso de memória e desempenho com AGP 9 e otimização de recursos R8
+• Prévia do Criador e animações de teclado mais fluidas
+• Foco restaurado ao limpar campos de texto
+• Segurança reforçada contra travessia de diretórios com links simbólicos
 </pt-BR>
 ```
+
+---
+
+## What's new in v1.3.3 (11) (since v1.3.2 (10))
+
+**Android Platform & Performance**
+- Enabled backward-compatible edge-to-edge display (`enableEdgeToEdge()`) in `MainActivity` (`FlutterFragmentActivity`) for consistent rendering across Android 8–15+.
+- Upgraded Android Gradle Plugin to `9.1.0` (Gradle `9.3.1`) with R8 optimized resource shrinking enabled for lower memory usage and better runtime performance.
+- Memoized `VersePreviewCard` in the Creator workspace and scoped `MediaQuery` animation checks in `BibleReaderTab` to prevent unnecessary rebuilds during keyboard animations.
+
+**Accessibility & UX**
+- Restored `TextField` focus when clearing Reference, Verse, Image Description, and YouVersion API key fields.
+
+**Security**
+- Blocked symlinked directory traversal in `pruneTransientFiles` and `TtsService`.
 
 ---
 
