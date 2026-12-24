@@ -365,6 +365,8 @@ class _MyHomePageState extends State<MyHomePage> {
   late final Set<int> _visitedCreatorSteps = {_lastCreatorTabIndex};
   Object? _cachedBibleReaderKey;
   Widget? _cachedBibleReaderWidget;
+  Object? _cachedPreviewCardKey;
+  Widget? _cachedPreviewCardWidget;
 
   String currentLang = "Português (Brasil)";
   final List<String> languages = const [
@@ -6930,6 +6932,49 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
+  void _handlePreviewYOffsetChanged(double updated) =>
+      _yOffsetNotifier.value = updated;
+
+  Widget _buildCreatorPreviewCard(String lang) {
+    // ⚡ Bolt: Memoize VersePreviewCard in Creator mode keyed by its non-listenable inputs
+    // with a method tear-off so Creator tab switches, audio toggles, and status updates
+    // short-circuit Element.updateChild in O(1) instead of rebuilding the preview tree.
+    final Object key = (
+      aspectRatioStr,
+      customImagePath,
+      selectedBackground,
+      lang,
+      bibleLang,
+    );
+    if (_cachedPreviewCardWidget != null && _cachedPreviewCardKey == key) {
+      return _cachedPreviewCardWidget!;
+    }
+    _cachedPreviewCardKey = key;
+    return _cachedPreviewCardWidget = VersePreviewCard(
+      repaintKey: _globalKey,
+      aspectRatioStr: aspectRatioStr,
+      customImagePath: customImagePath,
+      selectedBackground: selectedBackground,
+      previewListenable: _previewListenable,
+      verseController: verseController,
+      referenceController: referenceController,
+      fontColor: _fontColorNotifier.value,
+      fontSize: _fontSizeNotifier.value,
+      yOffset: _yOffsetNotifier.value,
+      backgroundDim: _backgroundDimNotifier.value,
+      textStyleOptions: _textStyleNotifier.value,
+      fontColorListenable: _fontColorNotifier,
+      fontSizeListenable: _fontSizeNotifier,
+      yOffsetListenable: _yOffsetNotifier,
+      backgroundDimListenable: _backgroundDimNotifier,
+      textStyleListenable: _textStyleNotifier,
+      onYOffsetChanged: _handlePreviewYOffsetChanged,
+      lang: lang,
+      bibleLang: bibleLang,
+      generator: generator,
+    );
+  }
+
   Widget _buildCreatorWorkspace(BuildContext context, String lang) {
     final int creatorTabIndex = (_selectedTabIndex - _tabVerse).clamp(
       0,
@@ -6946,29 +6991,7 @@ class _MyHomePageState extends State<MyHomePage> {
             clipBehavior: Clip.antiAlias,
             child: FittedBox(
               fit: BoxFit.contain,
-              child: VersePreviewCard(
-                repaintKey: _globalKey,
-                aspectRatioStr: aspectRatioStr,
-                customImagePath: customImagePath,
-                selectedBackground: selectedBackground,
-                previewListenable: _previewListenable,
-                verseController: verseController,
-                referenceController: referenceController,
-                fontColor: _fontColorNotifier.value,
-                fontSize: _fontSizeNotifier.value,
-                yOffset: _yOffsetNotifier.value,
-                backgroundDim: _backgroundDimNotifier.value,
-                textStyleOptions: _textStyleNotifier.value,
-                fontColorListenable: _fontColorNotifier,
-                fontSizeListenable: _fontSizeNotifier,
-                yOffsetListenable: _yOffsetNotifier,
-                backgroundDimListenable: _backgroundDimNotifier,
-                textStyleListenable: _textStyleNotifier,
-                onYOffsetChanged: (updated) => _yOffsetNotifier.value = updated,
-                lang: lang,
-                bibleLang: bibleLang,
-                generator: generator,
-              ),
+              child: _buildCreatorPreviewCard(lang),
             ),
           ),
         ),
