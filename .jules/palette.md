@@ -53,3 +53,7 @@
 ## 2026-11-23 - Same-Tab ActionChip Focus Jumps in Inclusivity Scorecard
 **Learning:** An `ActionChip` `onFix` callback that only calls `_selectTab(3)` becomes a silent no-op when the user is already on Tab 3 (for example, when custom-photo Alt-Text needs a manual description).
 **Action:** Pair `_selectTab(3)` with a post-frame `Scrollable.ensureVisible` and `FocusNode.requestFocus()` on the target input so fixing a scorecard item always scrolls to and focuses the exact control needed.
+
+## 2026-12-25 - Sepia Reading Theme Accent Contrast Under OS Dark Mode
+**Learning:** Sepia reading mode forces light cream surfaces (`sepiaSurface` `#F6EFE0`, `#EBE0CC`) while `Theme.of(context).colorScheme` still reflects the OS theme—so using `colors.primary` for version pills, book headings, active verse numbers, and selection/playback borders drops contrast below 1.5:1 whenever OS Dark Mode is enabled.
+**Action:** Pair forced-light reading themes with a dedicated high-contrast accent constant (`sepiaAccent = Color(0xFF5D3A1A)`, >= 7:1 on `#EBE0CC`/`#F6EFE0`) instead of `colors.primary`.

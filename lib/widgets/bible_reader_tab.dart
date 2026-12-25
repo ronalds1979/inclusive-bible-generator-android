@@ -115,6 +115,7 @@ class BibleReaderTabState extends State<BibleReaderTab> {
   static const Color sepiaSurface = Color(0xFFF6EFE0);
   static const Color sepiaOnSurface = Color(0xFF2B2118);
   static const Color sepiaOnSurfaceVariant = Color(0xFF5D4C3A);
+  static const Color sepiaAccent = Color(0xFF5D3A1A);
 
   static final RegExp _parenVersionRegExp = RegExp(r'\(([A-Za-z0-9\-]+)\)');
   static final RegExp _trailingZeroRegExp = RegExp(r'0$');
@@ -2164,7 +2165,7 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: colors.primary,
+                        color: isSepia ? sepiaAccent : colors.primary,
                       ),
                     ),
                   ),
@@ -2188,7 +2189,9 @@ class BibleReaderTabState extends State<BibleReaderTab> {
     final Widget playButton = IconButton(
       key: const Key('bible_play_audio_button'),
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      color: widget.sermonModeEnabled ? colors.onSurfaceVariant : barFg,
+      color: widget.sermonModeEnabled
+          ? (isSepia ? sepiaOnSurfaceVariant : colors.onSurfaceVariant)
+          : barFg,
       style: (_isPlayingAudio || _isAudioPaused)
           ? IconButton.styleFrom(
               backgroundColor: colors.primaryContainer,
@@ -2618,6 +2621,7 @@ class BibleReaderTabState extends State<BibleReaderTab> {
     final Color textColor = isSepia ? sepiaOnSurface : colors.onSurface;
     final Color mutedColor =
         isSepia ? sepiaOnSurfaceVariant : colors.onSurfaceVariant;
+    final Color accentColor = isSepia ? sepiaAccent : colors.primary;
 
     if (_isLoadingChapter) {
       return Center(
@@ -2693,7 +2697,7 @@ class BibleReaderTabState extends State<BibleReaderTab> {
     final TextStyle selectedVerseBodyStyle = verseBodyStyle.copyWith(
       decoration: TextDecoration.underline,
       decorationStyle: TextDecorationStyle.dotted,
-      decorationColor: colors.primary,
+      decorationColor: accentColor,
     );
     final TextStyle? defaultVerseNumStyle = textTheme.labelMedium?.copyWith(
       fontSize: verseNumFontSize,
@@ -2702,20 +2706,22 @@ class BibleReaderTabState extends State<BibleReaderTab> {
     );
     final TextStyle? activeVerseNumStyle = textTheme.labelMedium?.copyWith(
       fontSize: verseNumFontSize,
-      color: colors.primary,
+      color: accentColor,
       fontWeight: FontWeight.w700,
     );
     const BorderRadius verseTileRadius = BorderRadius.all(Radius.circular(10));
-    final Color playingTileBg = colors.primaryContainer.withValues(alpha: 0.45);
-    final Color selectedTileBg = colors.primary.withValues(alpha: 0.10);
+    final Color playingTileBg = isSepia
+        ? sepiaAccent.withValues(alpha: 0.14)
+        : colors.primaryContainer.withValues(alpha: 0.45);
+    final Color selectedTileBg = accentColor.withValues(alpha: 0.10);
     final BoxDecoration playingDecoration = BoxDecoration(
       borderRadius: verseTileRadius,
-      border: Border(left: BorderSide(color: colors.primary, width: 3.5)),
+      border: Border(left: BorderSide(color: accentColor, width: 3.5)),
     );
     final BoxDecoration selectedDecoration = BoxDecoration(
       borderRadius: verseTileRadius,
       border: Border.all(
-        color: colors.primary.withValues(alpha: 0.8),
+        color: accentColor.withValues(alpha: 0.8),
         width: 1.5,
       ),
     );
@@ -2745,7 +2751,7 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                               child: Text(
                                 _currentBookName,
                                 style: textTheme.labelLarge?.copyWith(
-                                  color: colors.primary,
+                                  color: accentColor,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 0.6,
                                 ),
@@ -2773,7 +2779,7 @@ class BibleReaderTabState extends State<BibleReaderTab> {
                         minHeight: 48,
                       ),
                       color: _isChapterSavedOffline
-                          ? colors.primary
+                          ? accentColor
                           : mutedColor,
                       icon: Icon(
                         _isChapterSavedOffline

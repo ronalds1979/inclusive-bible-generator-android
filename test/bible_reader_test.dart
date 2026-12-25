@@ -974,6 +974,63 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'Sepia theme maintains >= 4.5:1 accent contrast even under OS Dark Mode',
+      (WidgetTester tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+
+        final _MemoryBibleHighlightService highlightService =
+            _MemoryBibleHighlightService()
+              ..typography = const BibleReaderTypography(
+                readingTheme: BibleReadingTheme.sepia,
+              );
+
+        await tester.runAsync(() async {
+          await tester.pumpWidget(
+            MyApp(
+              ttsService: _FakeChapterTtsService(),
+              highlightService: highlightService,
+              offlineBibleCache: _MemoryOfflineBibleCache(),
+              chapterFetcherOverride: ({
+                required String bibleId,
+                required int bookNr,
+                required int chapter,
+                required String lang,
+              }) async => const {16: 'For God so loved the world.'},
+            ),
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        });
+        await tester.pumpAndSettle();
+
+        final Text versionText = tester.widget<Text>(
+          find.descendant(
+            of: find.byKey(const Key('bible_version_button')),
+            matching: find.byType(Text),
+          ),
+        );
+        final Text bookHeading = tester.widget<Text>(find.text('John'));
+        final Color versionColor = versionText.style!.color!;
+        final Color headingColor = bookHeading.style!.color!;
+
+        expect(
+          VersePreviewCard.computeWcagContrastRatio(
+            versionColor.computeLuminance(),
+            const Color(0xFFEBE0CC).computeLuminance(),
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          VersePreviewCard.computeWcagContrastRatio(
+            headingColor.computeLuminance(),
+            const Color(0xFFF6EFE0).computeLuminance(),
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+      },
+    );
   });
 }
 
