@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'book_mapping.dart';
 import 'rvr1960_psalm_superscriptions.dart';
+import 'services/image_validation.dart';
 
 class BibleSearchResult {
   final String bookName;
@@ -217,15 +218,24 @@ class GetBibleAPI {
     "COL.3.14",
   ];
 
-  static Future<File> _getLegacyYvKeyFile() async {
-    final dir = await getApplicationSupportDirectory();
+  static Future<File> _getLegacyYvKeyFile({
+    Future<Directory> Function()? supportDirProvider,
+  }) async {
+    final dir = await (supportDirProvider ?? getApplicationSupportDirectory)();
     return File("${dir.path}/$_legacyYvKeyFileName");
   }
 
-  static Future<void> _deleteLegacyYvKeyFile() async {
+  static Future<void> _deleteLegacyYvKeyFile({
+    Future<Directory> Function()? supportDirProvider,
+  }) async {
     try {
-      final file = await _getLegacyYvKeyFile();
-      if (await file.exists()) {
+      final file = await _getLegacyYvKeyFile(
+        supportDirProvider: supportDirProvider,
+      );
+      // 🛡️ Sentinel: Reject symlinks across ancestor lineage and non-regular files before deleting legacy key file
+      if (!await hasSymbolicLinkInLineage(file.path) &&
+          await FileSystemEntity.type(file.path, followLinks: false) ==
+              FileSystemEntityType.file) {
         await file.delete();
       }
     } catch (_) {}
@@ -324,13 +334,14 @@ class GetBibleAPI {
 
   static Future<String?> loadYouVersionApiKey({
     FlutterSecureStorage? secureStorage,
+    @visibleForTesting Future<Directory> Function()? supportDirProvider,
   }) async {
     final storage = secureStorage ?? _defaultSecureStorage;
     try {
       final stored = await storage.read(key: _yvSecureKeyName);
       final validStored = normalizeYouVersionApiKey(stored);
       if (validStored != null) {
-        await _deleteLegacyYvKeyFile();
+        await _deleteLegacyYvKeyFile(supportDirProvider: supportDirProvider);
         return validStored;
       }
       if (stored != null) {
@@ -344,11 +355,17 @@ class GetBibleAPI {
 
     // One-time migration from legacy plaintext file
     try {
-      final file = await _getLegacyYvKeyFile();
-      if (await file.exists()) {
-        final raw = (await file.readAsString()).trim();
-        final validKey = normalizeYouVersionApiKey(raw);
-        await file.delete();
+      final file = await _getLegacyYvKeyFile(
+        supportDirProvider: supportDirProvider,
+      );
+      // 🛡️ Sentinel: Read and delete legacy plaintext key file strictly as a bounded, non-symlink regular file
+      final String? rawContent = await readSafeLocalTextFile(
+        file.path,
+        maxBytes: 1024,
+      );
+      if (rawContent != null) {
+        final validKey = normalizeYouVersionApiKey(rawContent.trim());
+        await _deleteLegacyYvKeyFile(supportDirProvider: supportDirProvider);
         if (validKey != null) {
           await storage.write(key: _yvSecureKeyName, value: validKey);
           return validKey;

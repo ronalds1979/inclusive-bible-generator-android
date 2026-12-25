@@ -1311,4 +1311,60 @@ void main() {
       }
     },
   );
+
+  test(
+    'GetBibleAPI legacy YouVersion key migration rejects oversized and symlinked files',
+    () async {
+      final Directory tempDir = await Directory.systemTemp.createTemp(
+        'ibg_android_legacy_yv_',
+      );
+      try {
+        FlutterSecureStorage.setMockInitialValues({});
+        final File legacyFile = File('${tempDir.path}/.youversion_api_key');
+
+        // 1. Oversized legacy file (>1024 bytes) must be ignored
+        await legacyFile.writeAsString('yv_${'A' * 1500}');
+        expect(
+          await GetBibleAPI.loadYouVersionApiKey(
+            supportDirProvider: () async => tempDir,
+          ),
+          isNull,
+        );
+        await legacyFile.delete();
+
+        // 2. Symlinked legacy key file must neither be read nor deleted
+        final File target = File('${tempDir.path}/outside_secret.txt')
+          ..writeAsStringSync('yv_secret_token_12345');
+        final Link linkFile = Link(legacyFile.path);
+        try {
+          await linkFile.create(target.path);
+          expect(
+            await GetBibleAPI.loadYouVersionApiKey(
+              supportDirProvider: () async => tempDir,
+            ),
+            isNull,
+          );
+          expect(await target.exists(), isTrue);
+          expect(await target.readAsString(), equals('yv_secret_token_12345'));
+        } on FileSystemException {
+          // Symlink creation may require elevation on Windows without Developer Mode.
+        }
+
+        // 3. Valid regular legacy key file migrates to secure storage and is deleted
+        if (await linkFile.exists()) {
+          await linkFile.delete();
+        }
+        await legacyFile.writeAsString('yv_valid_key_987654');
+        expect(
+          await GetBibleAPI.loadYouVersionApiKey(
+            supportDirProvider: () async => tempDir,
+          ),
+          equals('yv_valid_key_987654'),
+        );
+        expect(await legacyFile.exists(), isFalse);
+      } finally {
+        await tempDir.delete(recursive: true);
+      }
+    },
+  );
 }
